@@ -72,7 +72,19 @@
   .sm-face { fill: none; stroke: var(--pop); stroke-linecap: round; stroke-linejoin: round; }
   .sm-dot { fill: var(--pop); stroke: none; }
   .sm-pupil { fill: var(--pop); stroke: none; }
-  .sm-say { fill: var(--pop); stroke: none; font-family: var(--font-serif); font-style: italic; }
+  /* he lives inside the headline, so his words would inherit its type:
+     its tight letter-spacing (an em value, inherited as pixels worked
+     out at the headline's size, so far too tight on small text), weight
+     and width. reset them all */
+  .sm-say {
+    fill: var(--pop); stroke: none;
+    font-family: var(--font-serif); font-style: italic;
+    font-weight: 400; font-stretch: normal; letter-spacing: normal;
+    text-transform: none;
+  }
+  /* on phones he's too small for his words to be readable: the sweat
+     drop and his body language carry it */
+  @media (max-width: 700px) { .sm-say { display: none; } }
 </style>
 
 <script>

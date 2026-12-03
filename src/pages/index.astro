@@ -58,9 +58,13 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
   /* "i specialize in" is about 6.7em wide in Archivo at this setting,
      so the width term keeps that line well inside the viewport */
   /* position: relative: the stick man's layer lives inside the
-     headline, so it moves with it */
+     headline, so it moves with it. align-self: stretch: full width, so
+     its box doesn't change as the rotating word gets wider or narrower
+     (shrink-to-fit, the box would re-centre on every word, dragging his
+     layer, and him, sideways with it) */
   .hero-display {
     position: relative;
+    align-self: stretch;
     font-size: clamp(2.1rem, min(7.4vw, 15vh), 7.75rem);
     display: flex;
     flex-direction: column;
