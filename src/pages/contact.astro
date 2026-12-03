@@ -23,15 +23,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <h2 class="sr-only" id="form-title">Send a message</h2>
         <form id="contact-form" autocomplete="off">
           <div class="field">
-            <label for="name" class="field-label m-label">01 <span class="lb">/</span> name</label>
+            <label for="name" class="field-label m-label">1 <span class="lb">/</span> name</label>
             <input type="text" id="name" name="name" placeholder="what do i call you?" required />
           </div>
           <div class="field">
-            <label for="email" class="field-label m-label">02 <span class="lb">/</span> email</label>
+            <label for="email" class="field-label m-label">2 <span class="lb">/</span> email</label>
             <input type="email" id="email" name="email" placeholder="where do i reply?" required />
           </div>
           <div class="field">
-            <label for="message" class="field-label m-label">03 <span class="lb">/</span> message</label>
+            <label for="message" class="field-label m-label">3 <span class="lb">/</span> message</label>
             <textarea id="message" name="message" rows="4" placeholder="what's on your mind?" required></textarea>
           </div>
           <button type="submit" class="btn-solid">
@@ -182,12 +182,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   .field input:-webkit-autofill,
-  .field input:-webkit-autofill:hover,
   .field input:-webkit-autofill:focus {
     -webkit-box-shadow: 0 0 0 1000px var(--bg) inset;
     -webkit-text-fill-color: var(--ink);
     caret-color: var(--ink);
   }
+@media (hover: hover) { .field input:-webkit-autofill:hover {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg) inset;
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
+  } }
 
   .field input::placeholder,
   .field textarea::placeholder {
@@ -279,7 +283,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     word-break: break-all;
   }
 
-  .aside-mail:hover { color: var(--acid); }
+  @media (hover: hover) { .aside-mail:hover { color: var(--acid); } }
 
   .aside-links {
     list-style: none;
@@ -314,13 +318,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   /* the site's row-invert move, at ledger-row scale */
-  .aside-links a:hover {
+  @media (hover: hover) { .aside-links a:hover {
     background: var(--acid);
     color: var(--bg);
     padding-left: 0.9rem;
-  }
+  } }
 
-  .aside-links a:hover .al-handle { color: var(--bg); }
+  @media (hover: hover) { .aside-links a:hover .al-handle { color: var(--bg); } }
 
   .aside-plain {
     font-family: var(--font-mono);

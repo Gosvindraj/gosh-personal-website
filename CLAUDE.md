@@ -5,11 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Git
 
 - Only commit and push when explicitly asked to.
+- No `Co-Authored-By` (or any other AI attribution) lines in commit messages or PR descriptions.
 
 ## Writing style
 
 - **No em dashes (`—`)** anywhere in user-facing text. Use a comma, colon, or period instead.
 - User-facing copy is lowercase, conversational, a little irreverent. Match that voice.
+- **No zero-padded numbering** (`01`, `02`, `007`). Plain numbers only: `1`, `2`, `[ project 3 ]`. The padded style reads as generic AI-template design.
 
 ## Commands
 
@@ -41,6 +43,7 @@ Brutalist editorial: warm near-black, bone ink, one purple accent (`--acid`, nam
 | `--ink` | `#eae7de` | Body text (bone white) |
 | `--dim` / `--faint` | `#8f8c80` / `#55534a` | Subdued text tiers |
 | `--acid` | `#9b6dce` | The single accent colour |
+| `--pop` | `#ff7a3d` | The stick man's colour **only** (purple's complement). Not a second accent: don't use it anywhere else |
 | `--ok` / `--warn` / `--bad` | `#6fcf97` / `#f2994a` / `#eb5757` | Semantic status colours (plus `-rgb` triplet variants for building `rgba()` in JS) |
 | `--line` / `--line-strong` | white @ 11% / 26% | Hairline rules |
 | `--nav-height` | `64px` | Navbar height |
@@ -48,7 +51,7 @@ Brutalist editorial: warm near-black, bone ink, one purple accent (`--acid`, nam
 
 Legacy aliases (`--text`, `--muted`, `--accent`, `--border`, ...) map onto these for older class names; prefer the new names. **Never hardcode a hex/rgba that a token already covers** — use the token so a palette change is one edit.
 
-Typography: **Archivo** (variable, `font-stretch: 112%`, weight ~740, lowercase) for display via the `.display` class; **Instrument Serif** italic for editorial asides (`.serif`); **JetBrains Mono** for micro-labels (`.m-label`, format `[ 01 / section name ]`) and for `.m-note` (the `//`-prefixed mono-italic aside). Signature interaction: list rows invert to acid background with black text on hover.
+Typography: **Archivo** (variable, `font-stretch: 112%`, weight ~740, lowercase) for display via the `.display` class; **Instrument Serif** italic for editorial asides (`.serif`); **JetBrains Mono** for micro-labels (`.m-label`, format `[ 1 / section name ]`) and for `.m-note` (the `//`-prefixed mono-italic aside). Signature interaction: list rows invert to acid background with black text on hover.
 
 Buttons (in `global.css`): `.btn-solid` (filled acid, inverts to outline on hover), `.btn-solid-invert` (acid outline, fills on hover — the pair used together in a group should match, not mix), `.btn-line` (neutral hairline). All arrows are the same inline SVG icon, which nudges right on hover via `.btn-solid svg`.
 
@@ -66,8 +69,9 @@ Buttons (in `global.css`): `.btn-solid` (filled acid, inverts to outline on hove
 - A shared reveal helper: any element with `data-reveal` rises in on scroll (optional `data-reveal-delay`); elements stay visible without JS
 
 ### Motion rules
-- Every page script checks `prefers-reduced-motion` and skips or finalizes animations when set; global CSS also kills animations/marquee under it.
+- Every page script checks `prefers-reduced-motion` and skips or finalizes animations when set; global CSS also kills CSS animations under it.
 - Initial hidden states for hero timelines are set from JS (`gsap.set`), not CSS, so content is visible without JS.
+- `<main>` is held at `opacity: 0` (`html.entering`, set in `BaseLayout`) until the page's `astro:page-load` handlers have run, so content isn't painted fully and then snapped hidden by those `gsap.set` calls. Set starting states synchronously inside the `astro:page-load` handler (not after an `await`), or they'll land after the content is revealed.
 - Clean up intervals/listeners on `astro:before-swap`.
 
 ### Navbar (`src/components/Navbar.astro`)
@@ -79,17 +83,17 @@ Three things the menu does that are easy to break:
 - **Opening adds `.nav-open` to `<body>`**, which hides the ChatBot FAB (it has a higher z-index than the overlay). That rule needs `!important` because the FAB's `display` comes from React inline styles.
 
 ### Styles
-`src/styles/global.css` is the single stylesheet, imported in `BaseLayout`. It holds tokens plus shared chrome (nav, overlay menu, footer, preloader, cursor, marquee, `.btn-solid`/`.btn-line`, `.sec`/`.sec-head` section scaffolding). All page-specific styles live in `<style>` blocks within each `.astro` file.
+`src/styles/global.css` is the single stylesheet, imported in `BaseLayout`. It holds tokens plus shared chrome (nav, overlay menu, footer, preloader, cursor, `.btn-solid`/`.btn-line`, `.sec`/`.sec-head` section scaffolding). All page-specific styles live in `<style>` blocks within each `.astro` file.
 
 ### ChatBot (`src/components/ChatBot.tsx`)
 The only React component. It posts to `/api/chat` (same-origin; the Pages Function lives in `functions/api/chat.ts` in this repo). Rate-limited client-side: 20 messages per session, 2 s cooldown, 500 char max. Session history persists to `localStorage`. Styled with inline React styles from a `T` object, whose values are **`var(--token)` / `color-mix()` references, not copied hex** — so a palette change needs no second edit here. Keep it that way. Auto-focus of the input is skipped on touch devices so opening the panel doesn't immediately raise the keyboard.
 
 ### Pages
-- `/` — hero with rotating display word, marquee fact ticker, featured-work index rows, latest blog posts (from the content collection)
+- `/` — a single centered hero, deliberately sparse: serif "hi, i'm gosh.", "i specialize in" plus a rotating acid word, a one-line bio, two buttons and a "say hi" link. No rails, ticker or extra sections; keep it that way rather than re-adding copy around it
 - `/about` — linear editorial sections: timeline, tech stack grid, personality ("how i'm wired"), offline facts
 - `/projects` — full-width index rows (acid invert on hover) + the AI news bot's live Instagram feed (fetched client-side from a Cloudflare Worker)
 - `/blog` — content collection (`src/content/blog/*.md`, schema in `src/content.config.ts`); `[slug].astro` uses `render()` from `astro:content` and emits BlogPosting JSON-LD. Filter empty strings out of `tags` before rendering.
-- Project pages, all sharing a hero pattern (sticky left `.project-header` with `[ project NN ]` label, two-line `.display` title with acid period, description, `← all projects` back link; interactive panel or screenshot filmstrip on the right):
+- Project pages, all sharing a hero pattern (sticky left `.project-header` with `[ project N ]` label, two-line `.display` title with acid period, description, `← all projects` back link; interactive panel or screenshot filmstrip on the right):
   - `/snake-game`, `/crypto-api`, `/anomaly-detector` — **interactive** demos, logic inline in their `<script>` blocks. Snake is pure canvas; crypto calls CoinGecko + exchangerate-api client-side; the anomaly detector posts to `/api/anomaly` (Pages Function in `functions/api/anomaly.ts`).
   - `/bill-splitter`, `/habbo-tracker` — **non-interactive** (a mobile app and a Telegram bot), so they can't demo in-browser. They compensate with a horizontally-scrolling screenshot filmstrip plus a "how it works" section. That asymmetry is deliberate: don't add "how it works" to the interactive pages (it reads as padding when the demo already explains itself), and don't strip it from these.
 
@@ -103,6 +107,7 @@ The only React component. It posts to `/api/chat` (same-origin; the Pages Functi
 - **Inline styles beat external CSS.** To override anything React sets inline (the ChatBot), a stylesheet rule needs `!important`.
 - **`justify-content: center` on a scrollable flex row** anchors the *scroll origin* at the centre of the overflowing content, so it opens scrolled halfway in with the first item cut off. Center only at widths where it fits; use `flex-start` where it overflows.
 - **`position: sticky` only holds while its container is taller than it.** If the sticky element is the tallest thing in its row, it has no room to stick and just scrolls normally — so a long page still needs a second exit link at the bottom.
+- **Every `:hover` rule goes inside `@media (hover: hover) { ... }`.** On touch screens a finger passing over a link while scrolling triggers `:hover`, and the style sticks (a row flips to acid as if tapped). Wrap the hover selector only: if a rule also styles a non-hover state (`a:hover, a.active`), split it so the other state still applies on phones.
 - **Avoid overshoot easings (`back.out`) next to a fixed hairline** — the element visibly renders larger than its settled size mid-animation and reads as a layout glitch.
 
 ## Deploying

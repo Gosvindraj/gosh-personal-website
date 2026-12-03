@@ -4,33 +4,33 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 const repoUrl = "https://github.com/Gosvindraj/expense-tracker";
 
 const shots = [
-  { src: "/expense-tracker/home.png", label: "01 / dashboard at a glance", alt: "The dashboard: total spent this month, a spending chart, and a category breakdown" },
-  { src: "/expense-tracker/add.png", label: "02 / log a spend in seconds", alt: "Adding an expense with a calculator-style amount pad and a category picker" },
-  { src: "/expense-tracker/list.png", label: "03 / every expense, searchable", alt: "The full expense list grouped by day, with running totals" },
-  { src: "/expense-tracker/plan.png", label: "04 / budgets that warn you", alt: "Per-category budgets with progress bars and a six-month pass/fail history" },
-  { src: "/expense-tracker/recurring.png", label: "05 / recurring, on autopilot", alt: "Recurring rules for subscriptions and bills, with a next-30-days projection" },
-  { src: "/expense-tracker/categories.png", label: "06 / categories, your way", alt: "Custom categories with an emoji and colour picker" },
-  { src: "/expense-tracker/backups.png", label: "07 / nightly backups", alt: "Backup status showing the last snapshot, with JSON and CSV export" },
+  { src: "/expense-tracker/home.png", label: "1 / dashboard at a glance", alt: "The dashboard: total spent this month, a spending chart, and a category breakdown" },
+  { src: "/expense-tracker/add.png", label: "2 / log a spend in seconds", alt: "Adding an expense with a calculator-style amount pad and a category picker" },
+  { src: "/expense-tracker/list.png", label: "3 / every expense, searchable", alt: "The full expense list grouped by day, with running totals" },
+  { src: "/expense-tracker/plan.png", label: "4 / budgets that warn you", alt: "Per-category budgets with progress bars and a six-month pass/fail history" },
+  { src: "/expense-tracker/recurring.png", label: "5 / recurring, on autopilot", alt: "Recurring rules for subscriptions and bills, with a next-30-days projection" },
+  { src: "/expense-tracker/categories.png", label: "6 / categories, your way", alt: "Custom categories with an emoji and colour picker" },
+  { src: "/expense-tracker/backups.png", label: "7 / nightly backups", alt: "Backup status showing the last snapshot, with JSON and CSV export" },
 ];
 
 const steps = [
   {
-    n: "01",
+    n: "1",
     title: "track",
     body: "a calculator-style amount pad (type 4 5 . 9 0, not tap-tap-tap through a stepper), a category picker, and it's logged. installs as a PWA and the app shell works offline; the api is online-only by design.",
   },
   {
-    n: "02",
+    n: "2",
     title: "see",
     body: "monthly totals, a category breakdown, and a spending chart you can actually zoom: drill from year to month to day, with a dynamic y-axis and a horizontal scroller once bars get narrow.",
   },
   {
-    n: "03",
+    n: "3",
     title: "plan",
     body: "per-category budgets with progress bars, a six-month pass/fail history at a glance, and recurring expenses that materialise themselves on schedule, month-end dates handled correctly.",
   },
   {
-    n: "04",
+    n: "4",
     title: "own it",
     body: "nightly snapshots to cloud storage, JSON/CSV export any time. no subscription wall to see last month's spending, because this version doesn't have one.",
   },
@@ -44,7 +44,7 @@ const steps = [
     <div class="project-inner">
 
       <div class="project-header" data-reveal>
-        <span class="m-label"><span class="lb">[</span> project <span class="hl">06</span> <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> project <span class="hl">6</span> <span class="lb">]</span></span>
         <h1 class="project-title display">expense<br />tracker<span class="serif acid">.</span></h1>
         <p class="project-desc">
           the app I actually use to track where my money goes. built after
@@ -152,7 +152,7 @@ const steps = [
     transition: color var(--transition);
   }
 
-  .back-link:hover { color: var(--acid); }
+  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
 
   /* ── filmstrip ──────────────────────────────────────────────── */
   .expense-wrap {
@@ -178,7 +178,7 @@ const steps = [
   .filmstrip::-webkit-scrollbar { height: 6px; }
   .filmstrip::-webkit-scrollbar-track { background: transparent; }
   .filmstrip::-webkit-scrollbar-thumb { background: rgba(155, 109, 206, 0.3); }
-  .filmstrip::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); }
+  @media (hover: hover) { .filmstrip::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); } }
 
   .shot-card {
     flex: 0 0 auto;

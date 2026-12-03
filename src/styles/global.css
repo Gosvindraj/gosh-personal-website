@@ -10,6 +10,7 @@
   --faint:       #55534a;
   --acid:        #9b6dce;
   --acid-dim:    rgba(155, 109, 206, 0.1);
+  --pop:         #ff7a3d; /* the stick man only: purple's complement, so he reads against both the bone and the acid text */
   --ok:          #6fcf97;
   --warn:        #f2994a;
   --bad:         #eb5757;
@@ -42,15 +43,26 @@
 }
 
 html {
+  /* the root itself is dark (not just body), and the site declares it's
+     a dark site: otherwise mobile browsers show white in the area
+     revealed when you pull past the top or bottom of a page */
+  background: var(--bg);
+  color-scheme: dark;
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: rgba(155, 109, 206, 0.3) transparent;
+  /* no grey flash on tap: the buttons have their own pressed states */
+  -webkit-tap-highlight-color: transparent;
 }
+
+/* page content waits for its entrance animation to be set up (see
+   BaseLayout's inline <head> script) */
+html.entering main { opacity: 0; }
 
 ::-webkit-scrollbar       { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(155, 109, 206, 0.3); }
-::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); }
+@media (hover: hover) { ::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); } }
 
 body {
   background: var(--bg);
@@ -160,10 +172,10 @@ button {
   transition: background var(--transition), color var(--transition);
 }
 
-.btn-solid:hover { background: transparent; color: var(--acid); }
+@media (hover: hover) { .btn-solid:hover { background: transparent; color: var(--acid); } }
 
 .btn-solid svg { transition: transform var(--transition); }
-.btn-solid:hover svg { transform: translateX(3px); }
+@media (hover: hover) { .btn-solid:hover svg { transform: translateX(3px); } }
 
 /* inverse of .btn-solid: acid outline instead of acid fill, flips
    back to a solid fill on hover so the pair reads as complements */
@@ -172,10 +184,10 @@ button {
   color: var(--acid);
 }
 
-.btn-solid-invert:hover {
+@media (hover: hover) { .btn-solid-invert:hover {
   background: var(--acid);
   color: var(--bg);
-}
+} }
 
 .btn-line {
   display: inline-flex;
@@ -193,11 +205,11 @@ button {
   transition: color var(--transition), border-color var(--transition), background var(--transition);
 }
 
-.btn-line:hover {
+@media (hover: hover) { .btn-line:hover {
   color: var(--ink);
   border-color: var(--line-strong);
   background: var(--acid-dim);
-}
+} }
 
 /* ── preloader ─────────────────────────────────── */
 #preloader {
@@ -207,6 +219,9 @@ button {
   background: var(--bg);
   will-change: transform;
 }
+/* a page with its own intro (the homepage) never shows this, not even
+   for the frame before the script runs */
+#preloader[data-skip] { display: none; }
 
 #preloader-count {
   position: absolute;
@@ -366,11 +381,11 @@ header#site-nav {
   transition: color var(--transition);
 }
 
-.nav-links a:hover,
 .nav-links a.active { color: var(--ink); }
+@media (hover: hover) { .nav-links a:hover { color: var(--ink); } }
 
-.nav-links a.active sup,
-.nav-links a:hover sup { color: var(--acid); }
+.nav-links a.active sup { color: var(--acid); }
+@media (hover: hover) { .nav-links a:hover sup { color: var(--acid); } }
 
 .nav-links a::after {
   content: '';
@@ -383,8 +398,8 @@ header#site-nav {
   transition: width var(--transition);
 }
 
-.nav-links a:hover::after,
 .nav-links a.active::after { width: 100%; }
+@media (hover: hover) { .nav-links a:hover::after { width: 100%; } }
 
 /* menu toggle (mobile) */
 .nav-toggle {
@@ -400,7 +415,7 @@ header#site-nav {
   transition: color var(--transition), border-color var(--transition);
 }
 
-.nav-toggle:hover { color: var(--ink); border-color: var(--line-strong); }
+@media (hover: hover) { .nav-toggle:hover { color: var(--ink); border-color: var(--line-strong); } }
 
 /* full-screen overlay menu */
 #nav-overlay {
@@ -420,6 +435,14 @@ header#site-nav {
    value from its React inline styles, which a plain rule can't beat. */
 body.nav-open .chatbot-fab,
 body.nav-open .chatbot-pulse-ring { display: none !important; }
+
+/* the homepage intro: the chat button waits it out, then fades up.
+   !important because the FAB's styles are React inline styles; the
+   rise uses `translate`, which doesn't fight its inline transform */
+body.intro-playing .chatbot-fab,
+body.intro-playing .chatbot-pulse-ring { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+body.intro-done .chatbot-fab { animation: fab-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes fab-in { from { opacity: 0; translate: 0 12px; } }
 
 #nav-overlay .ov-links {
   list-style: none;
@@ -476,53 +499,11 @@ body.nav-open .chatbot-pulse-ring { display: none !important; }
   transition: color var(--transition);
 }
 
-#nav-overlay .ov-foot a:hover { color: var(--acid); }
+@media (hover: hover) { #nav-overlay .ov-foot a:hover { color: var(--acid); } }
 
 @media (max-width: 820px) {
   .nav-links { display: none; }
   .nav-toggle { display: block; }
-}
-
-/* ── marquee ───────────────────────────────────── */
-.marquee {
-  overflow: hidden;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 0.9rem 0;
-  white-space: nowrap;
-  position: relative;
-}
-
-.marquee-track {
-  display: inline-flex;
-  will-change: transform;
-  animation: marquee-scroll 28s linear infinite;
-}
-
-.marquee-chunk {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.marquee-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.4rem;
-  padding-right: 1.4rem;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.marquee-item .star { color: var(--acid); font-size: 13px; }
-
-@keyframes marquee-scroll {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
 }
 
 /* ── page wrapper ──────────────────────────────── */
@@ -566,8 +547,8 @@ main {
   transition: transform 0.3s ease;
 }
 
-.foot-cta:hover .foot-cta-line { color: var(--acid); }
-.foot-cta:hover .foot-cta-line .arrow { transform: translate(0.08em, -0.08em); }
+@media (hover: hover) { .foot-cta:hover .foot-cta-line { color: var(--acid); } }
+@media (hover: hover) { .foot-cta:hover .foot-cta-line .arrow { transform: translate(0.08em, -0.08em); } }
 
 .foot-bottom {
   display: flex;
@@ -594,7 +575,7 @@ main {
 }
 
 .foot-socials a { transition: color var(--transition); }
-.foot-socials a:hover { color: var(--acid); }
+@media (hover: hover) { .foot-socials a:hover { color: var(--acid); } }
 
 @media (max-width: 600px) {
   .foot-bottom { justify-content: center; text-align: center; }
@@ -690,6 +671,4 @@ main {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-
-  .marquee-track { animation: none; }
 }

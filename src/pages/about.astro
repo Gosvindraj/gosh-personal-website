@@ -103,7 +103,7 @@ const offline = [
   <section class="sec sec-ghosted" id="about-journey">
     <span class="sec-ghost display" aria-hidden="true">journey</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 01 <span class="lb">/</span> how i got here <span class="lb">]</span></span>
+      <span class="m-label"><span class="lb">[</span> 1 <span class="lb">/</span> how i got here <span class="lb">]</span></span>
       <span class="m-label">chronological, because i respect your time</span>
     </div>
 
@@ -111,13 +111,13 @@ const offline = [
       <!-- sticky odometer: rolls through the years as entries pass -->
       <div class="tl-sticky" aria-hidden="true">
         <span class="tl-big-mask"><span class="tl-big-year display" id="tl-big-year">{timeline[0].year}</span></span>
-        <span class="m-label"><span class="hl" id="tl-step">01</span> <span class="lb">/</span> {String(timeline.length).padStart(2, "0")}</span>
+        <span class="m-label"><span class="hl" id="tl-step">1</span> <span class="lb">/</span> {timeline.length}</span>
       </div>
 
       <div class="tl-list" id="tl-list">
         <span class="tl-spine" aria-hidden="true"></span>
         {timeline.map((entry, i) => (
-          <div class="tl-row" data-reveal data-year={entry.year} data-step={String(i + 1).padStart(2, "0")}>
+          <div class="tl-row" data-reveal data-year={entry.year} data-step={i + 1}>
             <div class="tl-meta m-label">
               <span class="hl">{entry.range}</span>
             </div>
@@ -137,7 +137,7 @@ const offline = [
   <section class="sec sec-ghosted" id="about-stack">
     <span class="sec-ghost display" aria-hidden="true">toolkit</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 02 <span class="lb">/</span> the stack <span class="lb">]</span></span>
+      <span class="m-label"><span class="lb">[</span> 2 <span class="lb">/</span> the stack <span class="lb">]</span></span>
       <span class="m-label">daily drivers & experiments</span>
     </div>
 
@@ -157,7 +157,7 @@ const offline = [
   <section class="sec sec-ghosted" id="about-wiring">
     <span class="sec-ghost display" aria-hidden="true">wired</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 03 <span class="lb">/</span> how i'm wired <span class="lb">]</span></span>
+      <span class="m-label"><span class="lb">[</span> 3 <span class="lb">/</span> how i'm wired <span class="lb">]</span></span>
       <span class="m-label">yellow, with range</span>
     </div>
 
@@ -193,7 +193,7 @@ const offline = [
   <section class="sec sec-ghosted" id="about-offline">
     <span class="sec-ghost display" aria-hidden="true">offline</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 04 <span class="lb">/</span> away from the keyboard <span class="lb">]</span></span>
+      <span class="m-label"><span class="lb">[</span> 4 <span class="lb">/</span> away from the keyboard <span class="lb">]</span></span>
       <span class="m-label">allegedly i have a life</span>
     </div>
 
@@ -424,7 +424,7 @@ const offline = [
     transition: background 0.25s ease;
   }
 
-  .stack-cell:hover { background: var(--surface); }
+  @media (hover: hover) { .stack-cell:hover { background: var(--surface); } }
 
   .stack-label {
     font-family: var(--font-mono);
@@ -450,11 +450,11 @@ const offline = [
     transition: border-color var(--transition), color var(--transition), background var(--transition);
   }
 
-  .stack-tag:hover {
+  @media (hover: hover) { .stack-tag:hover {
     border-color: var(--acid);
     color: var(--acid);
     background: var(--acid-dim);
-  }
+  } }
 
   /* ── wiring ───────────────────────────────── */
   .wiring-wrap {
@@ -478,7 +478,7 @@ const offline = [
     transition: border-color var(--transition);
   }
 
-  .wiring-ref:hover { border-color: var(--acid); }
+  @media (hover: hover) { .wiring-ref:hover { border-color: var(--acid); } }
 
   .wiring-body {
     display: flex;
@@ -536,7 +536,7 @@ const offline = [
     transition: background 0.25s ease, padding-left 0.25s ease;
   }
 
-  .off-row:hover { background: var(--surface); padding-left: 1.25rem; }
+  @media (hover: hover) { .off-row:hover { background: var(--surface); padding-left: 1.25rem; } }
 
   .off-key {
     font-family: var(--font-sans);

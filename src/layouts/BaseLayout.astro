@@ -14,10 +14,12 @@ interface Props {
   description?: string;
   hideFooter?: boolean;
   hideChat?: boolean;
+  /* the page runs its own intro instead (the homepage) */
+  skipPreloader?: boolean;
   pageClass?: string;
 }
 
-const { title, description = "Gosvindraj's space on the internet. Projects, things I'm working on, and everything else that doesn't fit anywhere else.", hideFooter = false, hideChat = false, pageClass = "" } = Astro.props;
+const { title, description = "Gosvindraj's space on the internet. Projects, things I'm working on, and everything else that doesn't fit anywhere else.", hideFooter = false, hideChat = false, skipPreloader = false, pageClass = "" } = Astro.props;
 
 const siteUrl = "https://gosvindraj.com";
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
@@ -56,6 +58,10 @@ const jsonLd = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- dark browser chrome and overscroll. meta tags can't read CSS
+         variables: keep in step with --bg in global.css -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0a" />
 
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -82,12 +88,24 @@ const jsonLd = [
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <ClientRouter />
+    <!-- page content stays invisible until its scripts have run: pages
+         hide their content from JS before animating it in, and without
+         this the browser paints it fully first, so it shows, vanishes
+         and animates in again (worst on a first visit, while the page's
+         script downloads). only with JS, never for reduced motion, and
+         a timeout so a script that fails to load can't blank the page -->
+    <script is:inline>
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("entering");
+        setTimeout(function () { document.documentElement.classList.remove("entering"); }, 3000);
+      }
+    </script>
     <slot name="head" />
   </head>
   <body>
     <!-- preloader: counts once per session, then wipes up -->
-    <div id="preloader" transition:persist>
-      <span id="preloader-count">000</span>
+    <div id="preloader" transition:persist data-skip={skipPreloader ? "" : undefined}>
+      <span id="preloader-count">0</span>
       <span id="preloader-tag">gosvindraj / portfolio</span>
       <div id="preloader-bar"></div>
     </div>
@@ -135,6 +153,18 @@ const jsonLd = [
       if ("scrollRestoration" in history) {
         history.scrollRestoration = "manual";
       }
+
+      /* ── page entry: see the inline script in <head>. on a client-side
+         navigation the incoming page gets the class before it's swapped
+         in (the router copies <html>'s attributes across); it comes off
+         once every page-load handler has set its starting states: in the
+         next frame, before anything paints ── */
+      document.addEventListener("astro:before-swap", (e) => {
+        if (!reduced) (e as unknown as { newDocument: Document }).newDocument.documentElement.classList.add("entering");
+      });
+      document.addEventListener("astro:page-load", () => {
+        requestAnimationFrame(() => document.documentElement.classList.remove("entering"));
+      });
 
       /* ── ScrollTrigger cleanup on page transitions ── */
       document.addEventListener("astro:before-swap", () => {
@@ -251,9 +281,18 @@ const jsonLd = [
       document.addEventListener("astro:page-load", initGhosts);
 
       /* ── preloader ──────────────────────────────── */
-      const preloader = document.getElementById("preloader");
-
-      if (preloader) {
+      /* one intro per session: this, or the homepage's own (which skips
+         this and sets intro-seen itself). checked on every page load, not
+         just the first: when the first page had no preloader, the next
+         page brings a fresh one that must be hidden too */
+      function runPreloader() {
+        const preloader = document.getElementById("preloader");
+        if (!preloader || preloader.dataset.done) return;
+        preloader.dataset.done = "1";
+        if (preloader.hasAttribute("data-skip")) {
+          preloader.style.display = "none";
+          return;
+        }
         if (sessionStorage.getItem("intro-seen") || reduced) {
           preloader.style.display = "none";
           sessionStorage.setItem("intro-seen", "1");
@@ -277,7 +316,7 @@ const jsonLd = [
               duration: 1.1,
               ease: "power2.inOut",
               onUpdate() {
-                countEl.textContent = Math.round(counter.val).toString().padStart(3, "0");
+                countEl.textContent = Math.round(counter.val).toString();
               },
             }, "<")
             .to({}, { duration: 0.15 })
@@ -285,6 +324,8 @@ const jsonLd = [
             .to(preloader, { yPercent: -100, duration: 0.65, ease: "expo.inOut" }, "-=0.05");
         }
       }
+      runPreloader();
+      document.addEventListener("astro:page-load", runPreloader);
 
       /* ── cursor ─────────────────────────────────── */
       const dot  = document.getElementById("cursor-dot")!;
