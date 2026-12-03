@@ -6,7 +6,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div class="project-inner">
 
       <div class="project-header">
-        <span class="m-label"><span class="lb">[</span> project <span class="hl">02</span> <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> project <span class="hl">2</span> <span class="lb">]</span></span>
         <h1 class="project-title display">btc /<br />myr<span class="serif acid">.</span></h1>
         <p class="project-desc">
           fetches the live bitcoin price in USD from CoinGecko and the
@@ -121,7 +121,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     transition: color var(--transition);
   }
 
-  .back-link:hover { color: var(--acid); }
+  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
 
   /* right */
   .crypto-wrap {
@@ -253,8 +253,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   #fetch-btn svg { transition: transform var(--transition); }
-  #fetch-btn:hover { color: #f7931a; border-color: rgba(247, 147, 26, 0.7); background: rgba(247, 147, 26, 0.07); }
-  #fetch-btn:hover svg { transform: translateX(4px); }
+  @media (hover: hover) { #fetch-btn:hover { color: #f7931a; border-color: rgba(247, 147, 26, 0.7); background: rgba(247, 147, 26, 0.07); } }
+  @media (hover: hover) { #fetch-btn:hover svg { transform: translateX(4px); } }
   #fetch-btn:disabled { opacity: 0.45; }
 
   .val-high { color: var(--ok); }

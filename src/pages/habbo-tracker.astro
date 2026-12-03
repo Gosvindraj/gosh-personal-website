@@ -5,25 +5,25 @@ const botUrl = "https://t.me/habbomptracker_bot";
 const repoUrl = "https://github.com/Gosvindraj/habbo-mp-tracker-bot";
 
 const shots = [
-  { src: "/habbo-tracker/profile.jpg", label: "01 / say hi to the bot", alt: "The habbomptracker bot's Telegram profile page" },
-  { src: "/habbo-tracker/price.jpg", label: "02 / price anything", alt: "The bot answering /price with ranked marketplace results" },
-  { src: "/habbo-tracker/history.jpg", label: "03 / 30-day chart & alerts", alt: "A 30-day price chart, an intraday chart, and a price-drop alert in the chat" },
-  { src: "/habbo-tracker/watch.jpg", label: "04 / manage your watchlist", alt: "Setting a watch on an item and viewing the current watchlist" },
+  { src: "/habbo-tracker/profile.jpg", label: "1 / say hi to the bot", alt: "The habbomptracker bot's Telegram profile page" },
+  { src: "/habbo-tracker/price.jpg", label: "2 / price anything", alt: "The bot answering /price with ranked marketplace results" },
+  { src: "/habbo-tracker/history.jpg", label: "3 / 30-day chart & alerts", alt: "A 30-day price chart, an intraday chart, and a price-drop alert in the chat" },
+  { src: "/habbo-tracker/watch.jpg", label: "4 / manage your watchlist", alt: "Setting a watch on an item and viewing the current watchlist" },
 ];
 
 const steps = [
   {
-    n: "01",
+    n: "1",
     title: "search",
     body: "type part of a name and a ranked search (exact, then prefix, then substring) picks the right furni out of fifteen thousand. up to ten results, priced in a single batched api call, never one request per item.",
   },
   {
-    n: "02",
+    n: "2",
     title: "chart",
     body: "/history draws a 30-day price chart as a png. cloudflare workers can't draw, so the bot builds a chart.js config and quickchart renders it. watched items get a second, intraday chart from the bot's own 30-minute snapshots.",
   },
   {
-    n: "03",
+    n: "3",
     title: "watch",
     body: "set a price threshold and a cron checks every 30 minutes. alerts fire once per crossing, then re-arm when the price recovers, so a cheap week doesn't mean forty identical pings.",
   },
@@ -37,7 +37,7 @@ const steps = [
     <div class="project-inner">
 
       <div class="project-header" data-reveal>
-        <span class="m-label"><span class="lb">[</span> project <span class="hl">07</span> <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> project <span class="hl">7</span> <span class="lb">]</span></span>
         <h1 class="project-title display">habbo mp<br />tracker<span class="serif acid">.</span></h1>
         <p class="project-desc">
           a telegram bot for habbo.com's player marketplace. type a furni
@@ -146,7 +146,7 @@ const steps = [
     transition: color var(--transition);
   }
 
-  .back-link:hover { color: var(--acid); }
+  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
 
   /* ── filmstrip ──────────────────────────────────────────────── */
   .habbo-wrap {
@@ -175,7 +175,7 @@ const steps = [
   .filmstrip::-webkit-scrollbar { height: 6px; }
   .filmstrip::-webkit-scrollbar-track { background: transparent; }
   .filmstrip::-webkit-scrollbar-thumb { background: rgba(155, 109, 206, 0.3); }
-  .filmstrip::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); }
+  @media (hover: hover) { .filmstrip::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); } }
 
   .shot-card {
     flex: 0 0 auto;

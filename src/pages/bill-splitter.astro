@@ -5,32 +5,32 @@ const botUrl = "https://t.me/bayarakuwoi_bot";
 const botRepoUrl = "https://github.com/Gosvindraj/bill-splitter-bot";
 
 const shots = [
-  { src: "/bill-splitter/scan.png", label: "01 / scan a receipt", alt: "Bill Splitter scan screen, ready to photograph a receipt" },
-  { src: "/bill-splitter/bill-detail.png", label: "02 / ai reads every line", alt: "An itemised receipt the app read from a photo, every line editable" },
-  { src: "/bill-splitter/split.png", label: "03 / split it your way", alt: "The split screen with even, custom, and item-by-item options" },
-  { src: "/bill-splitter/settle.png", label: "04 / settle up", alt: "The settle-up screen showing who owes who across the trip" },
-  { src: "/bill-splitter/trip.png", label: "05 / group bills into trips", alt: "A trip grouping several bills together" },
-  { src: "/bill-splitter/home.png", label: "06 / everything, at a glance", alt: "The home screen listing recent bills and trips" },
+  { src: "/bill-splitter/scan.png", label: "1 / scan a receipt", alt: "Bill Splitter scan screen, ready to photograph a receipt" },
+  { src: "/bill-splitter/bill-detail.png", label: "2 / ai reads every line", alt: "An itemised receipt the app read from a photo, every line editable" },
+  { src: "/bill-splitter/split.png", label: "3 / split it your way", alt: "The split screen with even, custom, and item-by-item options" },
+  { src: "/bill-splitter/settle.png", label: "4 / settle up", alt: "The settle-up screen showing who owes who across the trip" },
+  { src: "/bill-splitter/trip.png", label: "5 / group bills into trips", alt: "A trip grouping several bills together" },
+  { src: "/bill-splitter/home.png", label: "6 / everything, at a glance", alt: "The home screen listing recent bills and trips" },
 ];
 
 const steps = [
   {
-    n: "01",
+    n: "1",
     title: "scan",
     body: "snap a photo of the receipt. a vision model (grok) reads every line item, the price, the quantity, and the tax, then hands you an editable draft instead of a blank form.",
   },
   {
-    n: "02",
+    n: "2",
     title: "split",
     body: "even, custom percentages, or item by item, so the person who didn't order the wagyu doesn't pay for the wagyu.",
   },
   {
-    n: "03",
+    n: "3",
     title: "settle",
     body: "one screen shows exactly who owes who, minimised across every bill in a trip. tap a debt as paid and it's done.",
   },
   {
-    n: "04",
+    n: "4",
     title: "remember",
     body: "bills and trips sync to a real backend behind real accounts, so the data survives longer than the group chat does.",
   },
@@ -45,7 +45,7 @@ const steps = [
     <div class="project-inner">
 
       <div class="project-header" data-reveal>
-        <span class="m-label"><span class="lb">[</span> project <span class="hl">01</span> <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> project <span class="hl">1</span> <span class="lb">]</span></span>
         <h1 class="project-title display">bill<br />splitter<span class="serif acid">.</span></h1>
         <p class="project-desc">
           a mobile app for the who-owes-who problem: snap one receipt for an
@@ -81,7 +81,7 @@ const steps = [
               </div>
               <a href={botRepoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert note-link">read the code <span aria-hidden="true">&#8599;</span></a>
             </div>
-            <figcaption class="m-label shot-cap">07 / before the app</figcaption>
+            <figcaption class="m-label shot-cap">7 / before the app</figcaption>
           </figure>
         </div>
       </div>
@@ -154,7 +154,7 @@ const steps = [
     transition: color var(--transition);
   }
 
-  .back-link:hover { color: var(--acid); }
+  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
 
   /* ── filmstrip ──────────────────────────────────────────────── */
   .bill-wrap {
@@ -183,7 +183,7 @@ const steps = [
   .filmstrip::-webkit-scrollbar { height: 6px; }
   .filmstrip::-webkit-scrollbar-track { background: transparent; }
   .filmstrip::-webkit-scrollbar-thumb { background: rgba(155, 109, 206, 0.3); }
-  .filmstrip::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); }
+  @media (hover: hover) { .filmstrip::-webkit-scrollbar-thumb:hover { background: rgba(155, 109, 206, 0.55); } }
 
   .shot-card {
     flex: 0 0 auto;

@@ -24,7 +24,7 @@ const allPosts = (await getCollection("blog")).sort(
 const postIndex = allPosts.findIndex((p) => p.id === post.id);
 const newer = postIndex > 0 ? allPosts[postIndex - 1] : null;
 const older = postIndex < allPosts.length - 1 ? allPosts[postIndex + 1] : null;
-const entryNum = String(allPosts.length - postIndex).padStart(2, "0");
+const entryNum = allPosts.length - postIndex;
 
 function formatDate(date: Date) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -156,7 +156,7 @@ const tags = (post.data.tags ?? []).filter(Boolean);
     transition: color var(--transition);
   }
 
-  .back-link:hover { color: var(--acid); }
+  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
 
   .post-meta {
     display: flex;
@@ -218,7 +218,7 @@ const tags = (post.data.tags ?? []).filter(Boolean);
     border-bottom: 1px solid rgba(155, 109, 206, 0.4);
     transition: border-color 0.2s;
   }
-  .post-body :global(a:hover) { border-color: var(--acid); }
+  @media (hover: hover) { .post-body :global(a:hover) { border-color: var(--acid); } }
   .post-body :global(ul),
   .post-body :global(ol) { padding-left: 1.5rem; margin-bottom: 1.5rem; color: var(--dim); }
   .post-body :global(li) { margin-bottom: 0.45rem; }
@@ -306,10 +306,10 @@ const tags = (post.data.tags ?? []).filter(Boolean);
     transition: color 0.25s ease, transform 0.25s ease;
   }
 
-  .pn-row:hover { background: var(--acid); padding-left: 1.1rem; }
-  .pn-row:hover .pn-title,
-  .pn-row:hover .pn-label { color: var(--bg); }
-  .pn-row:hover .pn-arrow { color: var(--bg); transform: translate(3px, -3px); }
+  @media (hover: hover) { .pn-row:hover { background: var(--acid); padding-left: 1.1rem; } }
+  @media (hover: hover) { .pn-row:hover .pn-title,
+  .pn-row:hover .pn-label { color: var(--bg); } }
+  @media (hover: hover) { .pn-row:hover .pn-arrow { color: var(--bg); transform: translate(3px, -3px); } }
 </style>
 
 <script>

@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 const projects = [
   {
-    index: "01",
+    index: "1",
     title: "bill splitter",
     summary: "photo of a receipt in, ai reads every line item, split it however the group needs, and settle who owes who across a whole trip, one tap at a time.",
     tags: ["react native", "expo", "supabase", "grok vision"],
@@ -11,7 +11,7 @@ const projects = [
     cta: "see it split",
   },
   {
-    index: "02",
+    index: "2",
     title: "btc / myr tracker",
     summary: "live bitcoin price in ringgit. pulls BTC/USD and the USD/MYR rate, converts on the spot, draws a 7-day sparkline.",
     tags: ["api", "fintech"],
@@ -19,7 +19,7 @@ const projects = [
     cta: "check the price",
   },
   {
-    index: "03",
+    index: "3",
     title: "detect anomaly",
     summary: "paste an avalanche c-chain wallet and an isolation forest model scores every transaction for value, gas, and timing outliers.",
     tags: ["ml", "avalanche", "security"],
@@ -27,7 +27,7 @@ const projects = [
     cta: "scan a wallet",
   },
   {
-    index: "04",
+    index: "4",
     title: "snake game",
     summary: "classic 2D snake on a canvas. arrow keys, swipe, or d-pad. the food is my favicon, because branding.",
     tags: ["canvas", "vanilla js"],
@@ -35,7 +35,7 @@ const projects = [
     cta: "play it",
   },
   {
-    index: "05",
+    index: "5",
     title: "ai news bot",
     summary: "a grok-powered agent that reads the internet daily, curates the top AI stories, and auto-posts them to instagram on a cron.",
     tags: ["agents", "cloudflare workers", "grok"],
@@ -43,7 +43,7 @@ const projects = [
     cta: "see the feed",
   },
   {
-    index: "06",
+    index: "6",
     title: "expense tracker",
     summary: "the paywalled budgeting app I was using locked basic filtering behind a subscription, so I built my own: dashboard, zoomable spending charts, budgets, and recurring expenses.",
     tags: ["react", "hono", "cloudflare workers", "d1", "pwa"],
@@ -51,7 +51,7 @@ const projects = [
     cta: "see the dashboard",
   },
   {
-    index: "07",
+    index: "7",
     title: "habbo mp tracker",
     summary: "a telegram bot that watches habbo.com's marketplace: ranked furni search, 30-day price charts, inline lookups from any chat, and alerts.",
     tags: ["telegram", "cloudflare workers", "d1", "cron"],
@@ -59,7 +59,7 @@ const projects = [
     cta: "check a price",
   },
   {
-    index: "08",
+    index: "8",
     title: "this website",
     summary: "the thing you're looking at. astro, gsap, react islands, and an unreasonable number of hairlines. perpetually under construction.",
     tags: ["astro", "gsap", "meta"],
@@ -250,13 +250,13 @@ const projects = [
     transition: color 0.25s ease;
   }
 
-  .proj-row:hover { background: var(--acid); padding-left: 1.25rem; }
-  .proj-row:hover .proj-title,
+  @media (hover: hover) { .proj-row:hover { background: var(--acid); padding-left: 1.25rem; } }
+  @media (hover: hover) { .proj-row:hover .proj-title,
   .proj-row:hover .proj-summary,
   .proj-row:hover .proj-index,
-  .proj-row:hover .proj-cta { color: var(--bg); }
-  .proj-row:hover .proj-cta .hl { color: var(--bg); }
-  .proj-row:hover .proj-tag { color: var(--bg); border-color: rgba(12, 12, 10, 0.4); }
+  .proj-row:hover .proj-cta { color: var(--bg); } }
+  @media (hover: hover) { .proj-row:hover .proj-cta .hl { color: var(--bg); } }
+  @media (hover: hover) { .proj-row:hover .proj-tag { color: var(--bg); border-color: rgba(12, 12, 10, 0.4); } }
 
   @media (max-width: 700px) {
     .proj-row { grid-template-columns: 2.5rem 1fr; }
@@ -265,7 +265,7 @@ const projects = [
 
   /* ── instagram ────────────────────────────── */
   .insta-follow { transition: color var(--transition); }
-  .insta-follow:hover { color: var(--ink); }
+  @media (hover: hover) { .insta-follow:hover { color: var(--ink); } }
 
   .insta-desc { margin-bottom: 2rem; }
 </style>
@@ -302,9 +302,9 @@ const projects = [
     transition: transform 0.4s ease;
   }
 
-  .if-img:hover img {
+  @media (hover: hover) { .if-img:hover img {
     transform: scale(1.04);
-  }
+  } }
 
   .insta-overlay {
     position: absolute;
@@ -319,7 +319,7 @@ const projects = [
     z-index: 1;
   }
 
-  .if-img:hover .insta-overlay { background: rgba(12, 12, 10, 0.78); }
+  @media (hover: hover) { .if-img:hover .insta-overlay { background: rgba(12, 12, 10, 0.78); } }
 
   .insta-view,
   .insta-type-badge {
@@ -328,8 +328,8 @@ const projects = [
     font-family: var(--font-mono);
   }
 
-  .if-img:hover .insta-view,
-  .if-img:hover .insta-type-badge { opacity: 1; }
+  @media (hover: hover) { .if-img:hover .insta-view,
+  .if-img:hover .insta-type-badge { opacity: 1; } }
 
   .insta-view {
     font-size: 10px;
@@ -426,10 +426,10 @@ const projects = [
     transition: transform 0.4s ease, filter 0.4s ease;
   }
 
-  .ia-tile:hover .ia-thumb img {
+  @media (hover: hover) { .ia-tile:hover .ia-thumb img {
     transform: scale(1.05);
     filter: grayscale(0%);
-  }
+  } }
 
   /* the tag bar carries the tile's actual information (index + date)
      and inverts to acid on hover, echoing the site's row-invert move */
@@ -451,11 +451,11 @@ const projects = [
 
   .ia-tag .ia-date { color: var(--dim); transition: color 0.25s ease; }
 
-  .ia-tile:hover .ia-tag,
+  @media (hover: hover) { .ia-tile:hover .ia-tag,
   .ia-tile:hover .ia-tag .ia-date {
     background: var(--acid);
     color: var(--bg);
-  }
+  } }
 
   .insta-status {
     padding: 3rem;
@@ -575,7 +575,7 @@ const projects = [
             <div class="insta-overlay">${badge}<span class="insta-view">view on ig &#8599;</span></div>
           </a>
           <div class="if-meta">
-            <span class="m-label"><span class="lb">[</span> 01 <span class="lb">/</span> latest post <span class="lb">]</span></span>
+            <span class="m-label"><span class="lb">[</span> 1 <span class="lb">/</span> latest post <span class="lb">]</span></span>
             <span class="if-date">${fmtLong(latest.timestamp)}<span class="tick">.</span></span>
             ${caption ? `<p class="if-caption">${esc(caption)}</p>` : ""}
             <a href="${latest.permalink}" target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">view the post <span aria-hidden="true">&#8599;</span></a>
@@ -593,7 +593,7 @@ const projects = [
               <a href="${post.permalink}" target="_blank" rel="noopener noreferrer" class="ia-tile" aria-label="View post from ${fmtLong(post.timestamp)} on Instagram">
                 <div class="ia-thumb"><img src="${srcOf(post)}" alt="" loading="lazy"></div>
                 <div class="ia-tag">
-                  <span>${String(i + 2).padStart(2, "0")}</span>
+                  <span>${i + 2}</span>
                   <span class="ia-date">${post.media_type === "VIDEO" ? "&#9654; " : ""}${fmtShort(post.timestamp)}</span>
                 </div>
               </a>`).join("")}

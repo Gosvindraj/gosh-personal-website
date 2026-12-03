@@ -7,7 +7,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
       <!-- ── left panel ── -->
       <div class="project-header">
-        <span class="m-label"><span class="lb">[</span> project <span class="hl">03</span> <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> project <span class="hl">3</span> <span class="lb">]</span></span>
         <h1 class="project-title display">detect<br />anomaly<span class="serif acid">.</span></h1>
         <p class="project-desc">
           paste an Avalanche C-Chain wallet address to analyze its recent
@@ -143,7 +143,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     transition: color var(--transition);
   }
 
-  #project-anomaly .back-link:hover { color: var(--acid); }
+  @media (hover: hover) { #project-anomaly .back-link:hover { color: var(--acid); } }
 
   .legend {
     display: flex;
@@ -232,8 +232,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   #analyze-btn svg { transition: transform var(--transition); }
-  #analyze-btn:hover { background: transparent; color: var(--acid); }
-  #analyze-btn:hover svg { transform: translateX(3px); }
+  @media (hover: hover) { #analyze-btn:hover { background: transparent; color: var(--acid); } }
+  @media (hover: hover) { #analyze-btn:hover svg { transform: translateX(3px); } }
   #analyze-btn:disabled { opacity: 0.4; pointer-events: none; }
 
   .info-msg {
@@ -326,16 +326,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     transition: background var(--transition), color var(--transition);
   }
 
-  .tx-row:hover td {
+  @media (hover: hover) { .tx-row:hover td {
     background: var(--acid-dim);
     color: var(--ink);
-  }
+  } }
 
-  .tx-row:hover td:first-child {
+  @media (hover: hover) { .tx-row:hover td:first-child {
     box-shadow: inset 2px 0 0 var(--acid);
-  }
+  } }
 
-  .tx-row:hover .row-arrow { opacity: 1; transform: translateX(2px); }
+  @media (hover: hover) { .tx-row:hover .row-arrow { opacity: 1; transform: translateX(2px); } }
 
   .td-hash a {
     font-family: var(--font-mono);
@@ -346,7 +346,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     transition: opacity var(--transition);
   }
 
-  .td-hash a:hover { opacity: 0.7; }
+  @media (hover: hover) { .td-hash a:hover { opacity: 0.7; } }
 
   .td-value { font-family: var(--font-mono); color: var(--ink); }
 
@@ -447,7 +447,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     transition: color var(--transition), border-color var(--transition), background var(--transition);
   }
 
-  .modal-close:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); }
+  @media (hover: hover) { .modal-close:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); } }
 
   /* modal header */
   .modal-header { display: flex; flex-direction: column; gap: 0.6rem; }
@@ -506,7 +506,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     text-decoration: none;
   }
 
-  .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); }
+  @media (hover: hover) { .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); } }
 
   /* modal meta */
   .modal-meta {

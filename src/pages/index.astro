@@ -1,273 +1,124 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import StickMan from "../components/StickMan.astro";
+const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
 ---
-<BaseLayout title="Gosvindraj | Home" description="Gosvindraj's personal portfolio. Developer in Penang building at the intersection of AI and blockchain." pageClass="home" hideFooter={true}>
+<BaseLayout title="Gosvindraj | Home" description="Gosvindraj's personal portfolio. Developer in Penang building at the intersection of AI and blockchain." pageClass="home" hideFooter={true} skipPreloader={true}>
 
-  <div id="home-shell">
-
-    <!-- ── hero ─────────────────────────────────── -->
-    <section id="hero">
-      <div class="hero-top">
-        <span class="m-label"><span class="lb">[</span> portfolio <span class="hl">v3</span> <span class="lb">]</span></span>
-        <span class="scroll-line" aria-hidden="true"></span>
-        <span class="m-label">est. penang, my</span>
-      </div>
-
-      <div class="hero-main">
-        <p class="hero-eyebrow">hi, i'm gosh.</p>
-        <h1 class="hero-display display">
-          <span class="sr-only">Gosvindraj, a developer in Penang building AI and blockchain projects.</span>
-          <span class="line-mask" aria-hidden="true"><span class="line">i build</span></span>
-          <span class="line-mask" aria-hidden="true"><span class="line"><span id="rot-word" class="acid">what's <br class="mobile-break" />next.</span></span></span>
-        </h1>
-
-        <div class="hero-foot">
-          <p class="hero-bio">
-            a dev poking at the edges of AI and blockchain. i don't
-            wait for the tutorial: if it's new, i'm already breaking it
-            to see how it works.
-          </p>
-          <div class="hero-cta-col">
-            <div class="hero-cta">
-              <a href="/projects" class="btn-solid btn-solid-invert">the work <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-              <a href="/about" class="btn-solid btn-solid-invert">the story <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-            </div>
-            <a href="/contact" class="hero-sayhi m-label">
-              <span class="lb">[</span> or, want to connect? say hi <span class="hl">&#8599;</span> <span class="lb">]</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="hero-bottom">
-        <span class="m-label">welcome</span>
-        <span class="scroll-line" aria-hidden="true"></span>
-        <span class="m-label">no cv energy beyond this point</span>
-      </div>
-    </section>
-
-    <!-- ── ticker ───────────────────────────────── -->
-    <p class="sr-only">Based in Penang, Malaysia. Breaks things before reading the docs. AI major, blockchain habit. Usually mid rabbit-hole. Open to collabs.</p>
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        {[0, 1].map(() => (
-          <div class="marquee-chunk">
-            <span class="marquee-item"><span class="star">&#10035;</span> based in penang, malaysia</span>
-            <span class="marquee-item"><span class="star">&#10035;</span> breaks things before reading the docs</span>
-            <span class="marquee-item"><span class="star">&#10035;</span> AI major, blockchain habit</span>
-            <span class="marquee-item"><span class="star">&#10035;</span> usually mid rabbit-hole</span>
-            <span class="marquee-item"><span class="star">&#10035;</span> open to collabs</span>
-          </div>
-        ))}
-      </div>
+  <section id="hero">
+    <p class="hero-eyebrow">hi, i'm gosh.</p>
+    <h1 class="hero-display display">
+      <span class="sr-only">Gosvindraj, a developer in Penang building AI and blockchain projects.</span>
+      <span class="line-mask" aria-hidden="true"><span class="line">i specialize in</span></span>
+      <span class="line-mask" aria-hidden="true"><span class="line"><span id="rot-word" class="acid">what's next.</span></span></span>
+      <StickMan />
+    </h1>
+    <p class="hero-bio">a dev poking at the edges of AI and blockchain.</p>
+    <div class="hero-cta">
+      <a href="/projects" class="btn-solid btn-solid-invert">the work <Fragment set:html={arrow} /></a>
+      <a href="/about" class="btn-solid btn-solid-invert">the story <Fragment set:html={arrow} /></a>
     </div>
+    <a href="/contact" class="m-label hero-sayhi">say hi <span class="hl">&#8599;</span></a>
+  </section>
 
-  </div>
+  <!-- the chat button sits out the intro: hidden from the first paint
+       (inline, so it can't flash in before the page script runs), and
+       revealed once the homepage has built. same test as the intro's -->
+  <script is:inline>
+    if (!sessionStorage.getItem("intro-seen") && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.body.classList.add("intro-playing");
+  </script>
 
 </BaseLayout>
 
 <style>
-  /* ── shell: hero + marquee fill exactly one viewport, on every
-     screen size — #hero shrinks (flex:1, min-height:0) to share
-     that fixed height with the marquee instead of each claiming
-     a full viewport of its own, which is what pushed the mobile
-     page past 100vh and forced a scrollbar. */
-  #home-shell {
-    display: flex;
-    flex-direction: column;
-    height: calc(100dvh - var(--nav-height));
-  }
-
-  /* ── hero ─────────────────────────────────── */
+  /* one centered column, nothing around it. min-height (not height),
+     so if the content ever outgrows a short screen the page scrolls
+     instead of squashing the headline */
   #hero {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(1.25rem, 3vh, 2rem);
-    padding: 1.1rem var(--gutter) 0.85rem;
     position: relative;
-    overflow: hidden;
-  }
-
-  /* the middle .scroll-line is flex:1, so it fills whatever room is
-     left and naturally pushes the two labels out to the edges —
-     same trick .hero-bottom already uses */
-  .hero-top {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    flex-shrink: 0;
-  }
-
-  /* flex:1 + centering (rather than pinning to the top) splits
-     whatever space #hero has left over evenly above and below this
-     block, so the gap under the top bar matches the gap above the
-     scroll indicator */
-  .hero-main {
-    flex: 1;
-    min-height: 0;
+    min-height: calc(100dvh - var(--nav-height));
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap: clamp(1.1rem, 3.2vh, 2rem);
+    gap: clamp(1rem, 2.8vh, 1.9rem);
+    padding: 2rem var(--gutter);
+    text-align: center;
   }
 
   .hero-eyebrow {
     font-family: var(--font-serif);
     font-style: italic;
-    font-size: clamp(1.4rem, min(3vw, 4.6vh), 2.3rem);
-    color: var(--dim);
+    font-size: clamp(1.4rem, min(3vw, 4.4vh), 2.2rem);
     line-height: 1;
+    color: var(--dim);
   }
 
-  /* the size lever: bounded by width AND height so it can never
-     outgrow the space left over once the shell is capped to one
-     viewport on desktop. content now clusters near the top of #hero
-     instead of being spread across it, so this can afford to run
-     bigger than before without reintroducing the overflow */
+  /* "i specialize in" is about 6.7em wide in Archivo at this setting,
+     so the width term keeps that line well inside the viewport */
+  /* position: relative: the stick man's layer lives inside the
+     headline, so it moves with it */
   .hero-display {
-    font-size: clamp(3.25rem, min(9vw, 17vh), 9.5rem);
+    position: relative;
+    font-size: clamp(2.1rem, min(7.4vw, 15vh), 7.75rem);
     display: flex;
     flex-direction: column;
+    align-items: center;
   }
 
+  /* flex-shrink: 0 because an overflow:hidden flex item may otherwise
+     collapse below its content height, clipping the rotating word */
   .line-mask {
     display: block;
+    flex-shrink: 0;
     overflow: hidden;
     padding-bottom: 0.06em;
     margin-bottom: -0.06em;
   }
 
-  .line { display: block; }
+  .line { display: block; white-space: nowrap; }
 
   #rot-word { display: inline-block; }
 
-  /* .rot-aside and .mobile-break are injected at runtime via
-     rotWord.innerHTML, so they never receive Astro's scoping
-     attribute — these rules must stay global or they silently stop
-     matching after the first word rotation. */
-  #rot-word :global(.rot-aside) { font-weight: 400; }
-
-  /* forced breaks inside rotating words only apply on mobile, where
-     some words would otherwise sit on one line and others wrap,
-     shifting the layout below. on desktop there's always enough
-     width, so these stay plain inline breaks (hidden). */
-  #rot-word :global(.mobile-break) { display: none; }
-
-  .hero-foot {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2.5rem;
-    flex-wrap: wrap;
-  }
 
   .hero-bio {
-    max-width: 44ch;
-    font-size: clamp(0.9rem, min(1.5vw, 2.2vh), 1.02rem);
-    color: var(--dim);
+    font-size: clamp(0.95rem, min(1.4vw, 2.2vh), 1.05rem);
     line-height: 1.8;
+    color: var(--dim);
   }
 
-  .hero-cta-col {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.85rem;
-  }
+  .hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
 
-  .hero-cta {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  /* a low-key "say hi" CTA at label scale, since the hero is
-     already carrying the big display headline */
-  .hero-sayhi {
-    transition: color var(--transition);
-  }
-
-  .hero-sayhi .hl {
+  /* the intro's typewriter caret: injected at runtime, so :global. its
+     negative margin cancels its width, so the letters never shift (and
+     the stick man's measurements of them stay true) */
+  :global(.tw-caret) {
     display: inline-block;
-    color: inherit;
-    transition: transform var(--transition);
-  }
-
-  .hero-sayhi:hover { color: var(--acid); }
-  .hero-sayhi:hover .hl { transform: translate(0.12em, -0.12em); }
-
-  .hero-bottom {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    flex-shrink: 0;
-  }
-
-  .scroll-line {
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .scroll-line::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -20%;
-    width: 20%;
-    height: 100%;
+    width: 0.06em;
+    height: 0.85em;
+    margin: 0 -0.1em 0 0.04em;
+    vertical-align: -0.08em;
     background: var(--acid);
   }
 
-  /* one connected loop instead of two independent sweeps: run the
-     top line left → right, jump to the bottom line, run that too,
-     then repeat */
-  .hero-top .scroll-line::after {
-    animation: sweep-top 6s linear infinite;
-  }
-
-  .hero-bottom .scroll-line::after {
-    animation: sweep-bottom 6s linear infinite;
-  }
-
-  @keyframes sweep-top {
-    0%     { left: -20%; opacity: 1; }
-    50%    { left: 100%; opacity: 1; }
-    50.01% { opacity: 0; }
-    100%   { opacity: 0; }
-  }
-
-  @keyframes sweep-bottom {
-    0%     { left: 100%; opacity: 0; }
-    49.99% { left: 100%; opacity: 0; }
-    50%    { opacity: 1; }
-    100%   { left: -20%; opacity: 1; }
-  }
+  .hero-sayhi { transition: color var(--transition); }
+  .hero-sayhi .hl { display: inline-block; color: inherit; transition: transform var(--transition); }
+  @media (hover: hover) { .hero-sayhi:hover { color: var(--acid); } }
+  @media (hover: hover) { .hero-sayhi:hover .hl { transform: translate(0.12em, -0.12em); } }
 
   @media (max-width: 700px) {
-    .hero-top .m-label:last-child { display: none; }
-    .hero-bottom .m-label:last-child { display: none; }
-    .hero-cta-col { width: 100%; align-items: center; gap: 1.4rem; }
-    .hero-cta { justify-content: center; }
+    /* on phones the headline is sized from the screen width, so line 1
+       fills the column instead of sitting at the 2.1rem floor. "i
+       specialize in" is ~6.7em wide, and the widest rotating word, "random
+       apps.", ~7.0em (one line, like desktop: the title is always two
+       lines). dividing by 7.6 leaves a safety margin. the dvh cap keeps
+       it sane in landscape */
+    .hero-display { font-size: min(calc((100vw - 2 * var(--gutter)) / 7.6), 12dvh); }
+    .hero-eyebrow { font-size: 1.7rem; }
+    .hero-bio { font-size: 1rem; }
+
     .hero-cta a { justify-content: center; padding: 0.8rem 1.6rem; }
-
-    /* rotating words vary in length, and some wrap to two lines at
-       this width while others fit on one. reserve room for the
-       two-line case always so swapping words never shifts the
-       content below (bio, buttons, marquee). */
-    .hero-display .line-mask:last-of-type { min-height: 1.88em; }
-
-    #rot-word :global(.mobile-break) { display: block; }
-  }
-
-  /* the marquee no longer scrolls in from below content — it's the
-     literal bottom edge of the page on desktop */
-  .marquee {
-    flex-shrink: 0;
   }
 </style>
 
@@ -277,58 +128,144 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const ROT_WORDS = [
-    "what's <br class=\"mobile-break\" />next.",
-    "ai <br class=\"mobile-break\" />workflows.",
-    "onchain <br class=\"mobile-break\" />stuff.",
-    "random <br class=\"mobile-break\" />apps.",
-    "websites. <br class=\"mobile-break\" /><i class=\"rot-aside\">(like this)</i>",
+    "what's next.",
+    "ai workflows.",
+    "onchain stuff.",
+    "random apps.",
   ];
 
   let rotTimer: ReturnType<typeof setInterval> | undefined;
+  let tl: gsap.core.Timeline | undefined;
 
   function initHero() {
     const hero = document.getElementById("hero");
     if (!hero) return;
 
     const lines   = hero.querySelectorAll<HTMLElement>(".line");
-    const eyebrow = hero.querySelector<HTMLElement>(".hero-eyebrow");
-    const foot    = hero.querySelector<HTMLElement>(".hero-foot");
-    const top     = hero.querySelector<HTMLElement>(".hero-top");
-    const bottom  = hero.querySelector<HTMLElement>(".hero-bottom");
+    const brow    = hero.querySelector<HTMLElement>(".hero-eyebrow")!;
+    const rest    = hero.querySelectorAll<HTMLElement>(".hero-bio, .hero-cta, .hero-sayhi");
     const rotWord = document.getElementById("rot-word");
 
-    /* word rotator (skipped for reduced motion) */
+    /* word rotator (skipped for reduced motion). tells the stick man
+       when a word leaves and when the next one has landed */
     let rotIdx = 0;
-    if (rotWord && !reduced) {
+    const startRotator = () => {
+      if (!rotWord || reduced || rotTimer) return;
       rotTimer = setInterval(() => {
         rotIdx = (rotIdx + 1) % ROT_WORDS.length;
-        gsap.timeline()
+        document.dispatchEvent(new Event("rotword:out"));
+        gsap.timeline({ onComplete: () => { document.dispatchEvent(new Event("rotword:in")); } })
           .to(rotWord, { yPercent: -110, duration: 0.4, ease: "power3.in" })
           .add(() => { rotWord.innerHTML = ROT_WORDS[rotIdx]; })
           .set(rotWord, { yPercent: 110 })
           .to(rotWord, { yPercent: 0, duration: 0.5, ease: "power3.out" });
       }, 2600);
+    };
 
-      document.addEventListener("astro:before-swap", () => {
-        if (rotTimer) clearInterval(rotTimer);
-      }, { once: true });
-    }
+    let blinkKill = () => {};
+    document.addEventListener("astro:before-swap", () => {
+      blinkKill();
+      if (rotTimer) clearInterval(rotTimer);
+      rotTimer = undefined;
+      tl?.kill();
+    }, { once: true });
 
     if (reduced) return;
 
-    /* entrance: waits out the preloader on a fresh session */
-    const delay = sessionStorage.getItem("intro-seen") ? 0.1 : 2.1;
+    /* one intro per session: this one, or the preloader if the visit
+       started on another page */
+    const playIntro = !sessionStorage.getItem("intro-seen");
+    sessionStorage.setItem("intro-seen", "1");
 
-    gsap.set([top, bottom], { opacity: 0 });
-    gsap.set(eyebrow, { opacity: 0, y: 16 });
-    gsap.set(foot, { opacity: 0, y: 20 });
     gsap.set(lines, { yPercent: 110 });
+    gsap.set(rest, { opacity: 0, y: 14 });
+    gsap.set(brow, playIntro ? { opacity: 0 } : { opacity: 0, y: 14 });
 
-    gsap.timeline({ delay })
-      .to(eyebrow, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" })
-      .to(lines, { yPercent: 0, duration: 0.85, stagger: 0.12, ease: "power4.out" }, "-=0.25")
-      .to(foot, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, "-=0.4")
-      .to([top, bottom], { opacity: 1, duration: 0.5, ease: "power2.out" }, "-=0.3");
+    if (!playIntro) {
+      /* the usual entrance, then the stick man drops in */
+      startRotator();
+      tl = gsap.timeline({ delay: 0.1 })
+        .to(lines, { yPercent: 0, duration: 0.85, stagger: 0.12, ease: "power4.out" })
+        .to([brow, ...rest], { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: "power3.out" }, "-=0.5")
+        .add(() => { document.dispatchEvent(new Event("stickman:start")); }, "+=0.2");
+      return;
+    }
+
+    /* the intro: just "hi, i'm gosh." big, typed out, with the stick
+       man big beside it (below it on phones), waving. then the words
+       shrink back into place, the page builds around them, and he leaps
+       onto line 1, shrinking to size on the way */
+    document.fonts.ready.then(() => {
+      if (!hero.isConnected) return;
+
+      /* the stick man measures the headline where it will end up: put
+         the lines back for that instant (no paint happens in between) */
+      gsap.set(lines, { yPercent: 0 });
+      const hr = hero.getBoundingClientRect(), br = brow.getBoundingClientRect();
+      const narrow = hr.width < 700;
+      /* sized like a comic panel: the words modest, him big */
+      const S = Math.min(narrow ? 2.2 : 2, (hr.width * (narrow ? 0.58 : 0.36)) / br.width);
+      const bw = br.width * S, bh = br.height * S;
+      const px = Math.min(bh * (narrow ? 3.2 : 2.7), hr.height * (narrow ? 0.32 : 0.42)); // his height
+
+      /* the room the words take, as half-sizes round their centre */
+      const rx = bw / 2 + bh * 0.3, ry = bh * 0.7;
+      /* him below and to the right of the words (beside them, on
+         desktop), as if he's saying them. his head top is 1.03 of his
+         height above his feet (the intro pose) */
+      const E0 = { x: 0, y: 0 };
+      const feet0 = narrow
+        ? { x: rx * 0.55, y: ry * 1.3 + px * 1.03 }
+        : { x: rx + px * 0.3, y: ry * 0.25 + px * 1.03 };
+      /* centre the whole group (words + him) in the hero */
+      const gx0 = Math.min(-rx, feet0.x - px * 0.25), gx1 = Math.max(rx, feet0.x + px * 0.3);
+      const gy0 = -ry, gy1 = feet0.y;
+      const dx = hr.width / 2 - (gx0 + gx1) / 2, dy = hr.height / 2 - (gy0 + gy1) / 2;
+      const E = { x: E0.x + dx, y: E0.y + dy };
+      const man = { x: feet0.x + dx, y: feet0.y + dy, face: 1 };
+      const text = E;
+      document.dispatchEvent(new CustomEvent("stickman:intro", { detail: { x: man.x, y: man.y, px, face: man.face } }));
+      gsap.set(lines, { yPercent: 110 });
+
+      const bx = br.left - hr.left + br.width / 2, by = br.top - hr.top + br.height / 2;
+      gsap.set(brow, { x: text.x - bx, y: text.y - by, scale: S, transformOrigin: "50% 50%", opacity: 1 });
+
+      /* typewriter: every letter is laid out from the start (hidden), so
+         nothing shifts as they appear. the caret hops along behind them */
+      const typed = brow.textContent ?? "";
+      brow.textContent = "";
+      const chars = [...typed].map((c) => {
+        const span = document.createElement("span");
+        span.textContent = c;
+        span.style.opacity = "0";
+        brow.appendChild(span);
+        return span;
+      });
+      const caret = document.createElement("span");
+      caret.className = "tw-caret";
+      brow.prepend(caret);
+      const blink = gsap.to(caret, { opacity: 0, duration: 0.45, ease: "steps(1)", repeat: -1, yoyo: true });
+      blinkKill = () => { blink.kill(); };
+
+      tl = gsap.timeline({ delay: 0.2 });
+      let at = 0.55; // a beat of blinking caret first
+      chars.forEach((span, i) => {
+        /* the caret waits on a space and moves with the next letter, so
+           it never hangs out past the words */
+        tl!.add(() => { span.style.opacity = "1"; if (typed[i] !== " ") { span.after(caret); blink.restart(); } }, at);
+        /* a human rhythm: quicker inside words, a pause after spaces and commas */
+        at += /[ ,]/.test(typed[i]) ? 0.16 : 0.07 + Math.random() * 0.04;
+      });
+      tl.to(caret, { opacity: 0, duration: 0.25, onStart: () => { blink.kill(); } }, at + 0.7)
+        .add(() => { document.dispatchEvent(new Event("stickman:go")); }, at + 0.9)
+        .to(brow, { x: 0, y: 0, scale: 1, duration: 1.3, ease: "power2.inOut" }, "<")
+        .to(lines, { yPercent: 0, duration: 1.1, stagger: 0.16, ease: "power3.out" }, "<0.35")
+        .to(rest, { opacity: 1, y: 0, duration: 0.7, stagger: 0.08, ease: "power2.out" }, "-=0.6")
+        /* back to plain text once it's done */
+        .add(() => { brow.textContent = typed; })
+        .add(startRotator)
+        .add(() => { document.body.classList.replace("intro-playing", "intro-done"); }, "+=0.6");
+    });
   }
 
   document.addEventListener("astro:page-load", initHero);

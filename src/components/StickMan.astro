@@ -1,0 +1,2124 @@
+---
+/* a stick figure (gosh) that lives on the homepage headline: walks
+   along the tops of the letters, hops between them, sits on edges,
+   and gets stranded in mid-air when the rotating word swaps out from
+   under him. place it inside the headline itself (made position:
+   relative), so he moves with it when the page around it reflows (a
+   phone's address bar showing or hiding re-centres the hero); the
+   headline's section holds the eyebrow line above. listens for "rotword:out" / "rotword:in" events
+   dispatched by the page's word rotator. decorative: aria-hidden,
+   pointer-events: none.
+
+   he doesn't start by himself: the page tells him when, with
+     "stickman:start"  drop in from above, as usual
+     "stickman:intro"  {x, y, px, face}: appear big (px tall) at x, y
+                       (feet, relative to the headline's <section>), waving
+     "stickman:go"     leap from there onto line 1, shrinking to size
+   the page must dispatch these after document.fonts.ready, with the
+   headline laid out where it will end up (he measures it then). */
+---
+<div id="stickman-layer" aria-hidden="true">
+  <svg class="sm-svg" xmlns="http://www.w3.org/2000/svg">
+    <path class="sm-far" d="" />
+    <path class="sm-near" d="" />
+    <circle class="sm-head" cx="-100" cy="-100" r="0" />
+    <!-- his face, only while he's facing you (the intro). drawn in head
+         units: the head's centre is 0 0, its radius 1 -->
+    <g class="sm-face" opacity="0">
+      <!-- kept simple: two dot eyes and a smile -->
+      <ellipse class="sm-dot" cx="-0.3" cy="-0.12" rx="0.11" ry="0.11" />
+      <ellipse class="sm-dot" cx="0.3" cy="-0.12" rx="0.11" ry="0.11" />
+      <path d="M-0.4 0.22Q0 0.64 0.4 0.22" />
+    </g>
+    <circle class="sm-fx" cx="-100" cy="-100" r="0" opacity="0" />
+    <text class="sm-say" x="-100" y="-100" opacity="0">phew.</text>
+  </svg>
+</div>
+
+<style>
+  #stickman-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: visible;
+  }
+
+  .sm-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sm-far, .sm-near, .sm-head {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* --pop, not the accent: he has to read against both the bone line
+     and the acid word he walks on. far-side limbs are a darker shade
+     of it, which is all the depth a stick figure needs */
+  .sm-far  { stroke: color-mix(in srgb, var(--pop) 55%, var(--bg)); }
+  .sm-near, .sm-far.sm-flat { stroke: var(--pop); }
+  .sm-head { stroke: var(--pop); fill: var(--bg); }
+  /* the sweat drop, and what he says ("phew.", "hnnngh!") */
+  .sm-fx { fill: var(--pop); stroke: none; }
+  /* happy closed eyes and a smile, in the same line as his body */
+  .sm-face { fill: none; stroke: var(--pop); stroke-linecap: round; stroke-linejoin: round; }
+  .sm-dot { fill: var(--pop); stroke: none; }
+  .sm-pupil { fill: var(--pop); stroke: none; }
+  .sm-say { fill: var(--pop); stroke: none; font-family: var(--font-serif); font-style: italic; }
+</style>
+
+<script>
+  import gsap from "gsap";
+
+  /* ── types ──────────────────────────────────── */
+  type RowKind = "static" | "rot";
+  /* wordStart: a real space comes before this letter in the text */
+  /* y: top of the ink (where he stands). base: the baseline */
+  type Surf = { x1: number; x2: number; y: number; base: number; row: number; idx: number; ch: string; wordStart: boolean };
+  /* the way back up from the rotating word: an i next to a word gap,
+     climbed up its front. x: the stem's centre */
+  type Spot = { i: Surf; x: number };
+  type Row = { kind: RowKind; s: Surf[] };
+  type Pair = [number, number]; // [far limb, near limb]
+  type Pt = { x: number; y: number };
+  type Move =
+    | "disco" | "wave" | "shuffle" | "robot" | "sprinkler" | "bounce" | "clap" | "spin" // dance moves
+    | "tada" | "dab" | "freeze"                                                       // finishes
+    | "guard" | "jab" | "cross" | "hook" | "upper" | "weave";                         // shadowboxing
+  type Step = { m: Move; d: number }; // a move and how long it lasts (s)
+  type Pose = { lean: number; head: number; th: Pair; sh: Pair; ua: Pair; fa: Pair };
+  type Hop = { x0: number; y0: number; x1: number; y1: number; T: number; h: number; dest: Surf; then: () => void; leap: boolean; low: boolean; arrive?: () => void; shrink?: number };
+  /* arrive: called mid-air at the end of the arc instead of landing */
+  /* crouch: the compact crouched hop (the tunnel's), even with headroom */
+  /* shrink: drawn this many times bigger at take-off, normal size by
+     landing (the intro's jump into the page) */
+  type HopOpts = { leap?: boolean; crouch?: boolean; arrive?: () => void; shrink?: number };
+  type State =
+    | { kind: "off" }
+    | { kind: "idle"; t: number; dur: number; variant: "stand" | "wave" | "stretch" | "dazed"; flipAt: number; next?: () => void }
+    | { kind: "walk"; targetIdx: number; targetX: number; then: () => void; hurry?: Spot }
+    | { kind: "eager"; t: number; dur: number; phase: "psych" | "jump" | "miss"; spot: Spot; gy: number; h: number; tries: number }
+    | { kind: "climb"; spot: Spot; hy: number; ph: number; phase: "climb" | "muscle"; t: number }
+    | { kind: "phew"; t: number; dropped: boolean }
+    | { kind: "intro"; t: number }
+    | { kind: "pushup"; t: number }
+    | { kind: "dance"; t: number; steps: Step[]; base: number }
+    | { kind: "skid"; t: number; x0: number; xe: number; dir: number; then: () => void }
+    | { kind: "stride"; t: number; T: number; xa: number; xb: number; xc: number; y0: number; y1: number; dest: Surf; resume: Extract<State, { kind: "walk" }>;
+        sw: 0 | 1; s0: Pt; p0: Pt; ph0: number; ph1: number }
+    | { kind: "stepdown"; t: number; T: number; x0: number; y0: number; x1: number; y1: number; ex: number; dest: Surf; then: () => void }
+    | { kind: "prehop"; t: number; hop: Hop }
+    | { kind: "hop"; t: number; hop: Hop }
+    | { kind: "land"; t: number; dur: number; big: boolean; then: () => void; depth?: number }
+    | { kind: "sit"; t: number; dur: number; phase: "down" | "sat" | "up" }
+    | { kind: "hover"; t: number }
+    | { kind: "airwalk"; tx: number; target: Surf }
+    | { kind: "ledge"; t: number; phase: "peek" | "slip"; origin: Surf; dir: number; x0: number }
+    | { kind: "fall"; vx: number; vy: number; target: Surf | null; oops: boolean };
+
+  const TAU = Math.PI * 2;
+  /* sitting down: a beat standing at the spot, then lowering himself.
+     standing up is the same in reverse */
+  const SIT_PAUSE = 0.3, SIT_LOWER = 0.6, SIT_RISE = 0.5;
+  /* the only places he sits: the first and last i of line 1 (the
+     lone "i" and the i of "in"). never the ones in the middle */
+  function seatsOf(row: Row): Surf[] {
+    if (row.kind !== "static") return [];
+    const is = row.s.filter((q) => q.ch === "i");
+    return is.length ? [...new Set([is[0], is[is.length - 1]])] : [];
+  }
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
+  const ease = (u: number) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); };
+
+  /* ── poses: limb angles in radians from straight down, positive =
+     toward the way he's facing. torso lean is from straight up. ── */
+  const P = {
+    stand(t: number): Pose {
+      const b = Math.sin(t * 2.2) * 0.02;
+      return { lean: 0.04 + b, head: 0, th: [-0.07, 0.07], sh: [-0.07, 0.07], ua: [-0.12 + b, 0.12 - b], fa: [-0.06, 0.22] };
+    },
+    walk(phase: number): Pose {
+      const leg = (ph: number): Pair => {
+        const th = 0.45 * Math.sin(ph);
+        return [th, th - 0.75 * Math.max(0, Math.cos(ph))];
+      };
+      const [thF, shF] = leg(phase + Math.PI);
+      const [thN, shN] = leg(phase);
+      const uaF = -0.4 * Math.sin(phase + Math.PI), uaN = -0.4 * Math.sin(phase);
+      return { lean: 0.1, head: -0.05, th: [thF, thN], sh: [shF, shN], ua: [uaF, uaN], fa: [uaF + 0.35, uaN + 0.35] };
+    },
+    crouch(deep = false): Pose {
+      return deep
+        ? { lean: 0.5, head: -0.4, th: [1.2, 1.25], sh: [-0.7, -0.65], ua: [-0.9, -0.8], fa: [-0.5, -0.4] }
+        : { lean: 0.35, head: -0.3, th: [0.95, 1.0], sh: [-0.45, -0.4], ua: [-0.7, -0.6], fa: [-0.4, -0.3] };
+    },
+    air(): Pose {
+      return { lean: 0.05, head: 0.1, th: [-0.25, 0.6], sh: [-0.7, 0.05], ua: [2.5, 2.7], fa: [2.7, 2.9] };
+    },
+    run(phase: number): Pose {
+      /* the run-up before a word gap: longer strides, bent elbows pumping */
+      const leg = (ph: number): Pair => {
+        const th = 0.75 * Math.sin(ph);
+        return [th, th - 1.2 * Math.max(0, Math.cos(ph))];
+      };
+      const [thF, shF] = leg(phase + Math.PI);
+      const [thN, shN] = leg(phase);
+      const uaF = -0.85 * Math.sin(phase + Math.PI), uaN = -0.85 * Math.sin(phase);
+      return { lean: 0.28, head: 0, th: [thF, thN], sh: [shF, shN], ua: [uaF, uaN], fa: [uaF + 1.3, uaN + 1.3] };
+    },
+    windup(): Pose {
+      /* deep crouch, arms swung right back, eyes on the far side */
+      return { lean: 0.45, head: -0.1, th: [1.05, 1.1], sh: [-0.55, -0.5], ua: [-1.3, -1.2], fa: [-1.1, -1.0] };
+    },
+    leap(s: number): Pose {
+      /* long-jump style: legs keep running and arms circle mid-air,
+         then both legs reach forward for the landing */
+      if (s > 0.78) return { lean: 0.35, head: 0, th: [1.25, 1.35], sh: [0.95, 1.05], ua: [1.7, 1.8], fa: [1.7, 1.8] };
+      const ph = s * TAU * 1.5;
+      const leg = (p: number): Pair => {
+        const th = 0.4 + 0.75 * Math.sin(p);
+        return [th, th - 0.9 * Math.max(0, Math.cos(p))];
+      };
+      const [thF, shF] = leg(ph + Math.PI);
+      const [thN, shN] = leg(ph);
+      const uaF = 1.2 + 1.5 * Math.sin(ph + Math.PI), uaN = 1.2 + 1.5 * Math.sin(ph);
+      return { lean: 0.15, head: 0.1, th: [thF, thN], sh: [shF, shN], ua: [uaF, uaN], fa: [uaF + 0.3, uaN + 0.3] };
+    },
+    duck(): Pose {
+      /* bent double to fit under the line above: knees deep, torso
+         nearly flat, head tucked. about two thirds of standing height */
+      return { lean: 0.9, head: -0.2, th: [1.3, 1.35], sh: [-0.8, -0.75], ua: [0.9, 1.1], fa: [1.3, 1.5] };
+    },
+    airLow(): Pose {
+      /* a jump with no headroom: his duck, with the knees pulled up
+         under him. no taller than the duck, so it fits anywhere he can
+         duck-walk */
+      return { lean: 0.9, head: -0.2, th: [1.4, 1.5], sh: [-0.6, -0.5], ua: [0.9, 1.1], fa: [1.3, 1.5] };
+    },
+    absorb(): Pose {
+      /* soaking up a landing from higher up: knees deep, hip low, chest
+         over the knees, arms out in front for balance */
+      return { lean: 0.55, head: -0.15, th: [1.25, 1.35], sh: [-0.75, -0.7], ua: [1.3, 1.5], fa: [1.5, 1.7] };
+    },
+    hover(t: number): Pose {
+      /* cartoon physics: legs still running on nothing */
+      const ph = t * 22;
+      const leg = (p: number): Pair => {
+        const th = 0.7 * Math.sin(p);
+        return [th, th - 0.9 * Math.max(0, Math.cos(p))];
+      };
+      const [thF, shF] = leg(ph + Math.PI);
+      const [thN, shN] = leg(ph);
+      const uaF = 2.4 + 0.5 * Math.sin(t * 19 + Math.PI), uaN = 2.4 + 0.5 * Math.sin(t * 19);
+      return { lean: 0.1, head: -0.4, th: [thF, thN], sh: [shF, shN], ua: [uaF, uaN], fa: [uaF + 0.4 * Math.sin(t * 23 + 1), uaN + 0.4 * Math.sin(t * 23)] };
+    },
+    peek(t: number): Pose {
+      /* at the edge of a word, bent over to look down the gap, arms
+         back for balance */
+      const b = Math.sin(t * 3) * 0.04;
+      return { lean: 0.4 + b, head: -0.6, th: [0.08, 0.16], sh: [-0.04, 0.02], ua: [-0.75, -0.6], fa: [-0.5, -0.4] };
+    },
+    slip(t: number): Pose {
+      /* feet shoot out from under him on the curve: a "whoa" with one
+         leg kicked up, then flat on his back sliding off, arms flailing */
+      const fl = (k: number) => 2.6 + 0.6 * Math.sin(t * 24 + k);
+      if (t < 0.15) return { lean: -0.35, head: 0.25, th: [0.35, 1.0], sh: [0.1, 1.0], ua: [fl(0), fl(2)], fa: [fl(1) + 0.3, fl(3) + 0.3] };
+      return { lean: -0.75, head: 0.35, th: [1.3, 1.45], sh: [1.1, 1.3], ua: [fl(0), fl(2)], fa: [fl(1) + 0.3, fl(3) + 0.3] };
+    },
+    fall(t: number): Pose {
+      /* free fall: arms flapping overhead, legs kicking, looking back
+         up at where he fell from */
+      const kick = (i: number) => 0.4 + 0.6 * Math.sin(t * 18 + i * Math.PI);
+      const thF = kick(0), thN = kick(1);
+      const uaF = 2.6 + 0.6 * Math.sin(t * 22), uaN = 2.6 + 0.6 * Math.sin(t * 22 + 2);
+      return {
+        lean: -0.2, head: 0.35,
+        th: [thF, thN],
+        sh: [thF - 0.8 * Math.abs(Math.sin(t * 18)), thN - 0.8 * Math.abs(Math.sin(t * 18 + 1.5))],
+        ua: [uaF, uaN],
+        fa: [uaF + 0.6 * Math.sin(t * 26), uaN + 0.6 * Math.sin(t * 26 + 1)],
+      };
+    },
+    sit(t: number): Pose {
+      return {
+        lean: -0.08, head: 0.05 + 0.08 * Math.sin(t * 0.7),
+        th: [1.5, 1.45],
+        sh: [0.2 + 0.35 * Math.sin(t * 3 + 2.2), 0.2 + 0.35 * Math.sin(t * 3)],
+        ua: [-0.55, -0.45], fa: [-0.25, -0.2],
+      };
+    },
+    /* the intro: facing you, so every limb is mirrored either side of
+       him (far limbs get negative angles, like the climb). straight legs
+       a little apart, one arm held out open, the other waving beside his head,
+       head bobbing */
+    hello(t: number): Pose {
+      return {
+        lean: 0, head: 0.1 * Math.sin(t * 2.2),
+        th: [-0.16, 0.16], sh: [-0.16, 0.16],
+        /* the waving arm goes out sideways before it goes up: straight
+           up, it'd be hidden behind his (big) head */
+        ua: [-1.25, 1.75 + 0.08 * Math.sin(t * 11)], fa: [-1.95, 2.65 + 0.35 * Math.sin(t * 11)],
+      };
+    },
+    wave(t: number): Pose {
+      const s = P.stand(t);
+      return { ...s, head: 0.15, ua: [s.ua[0], 2.6], fa: [s.fa[0], 2.3 + 0.45 * Math.sin(t * 12)] };
+    },
+    stretch(t: number): Pose {
+      const s = P.stand(t);
+      return { ...s, lean: -0.15, head: 0.25, ua: [2.95, 3.05], fa: [3.05, 3.15] };
+    },
+    dazed(t: number): Pose {
+      const s = P.stand(t);
+      return { ...s, lean: 0.06 + 0.1 * Math.sin(t * 4), head: 0.3 * Math.sin(t * 6) };
+    },
+    /* stuck on the rotating word, wanting back up */
+    eager(t: number): Pose {
+      /* bouncing on his toes, arms pumping, leaning back to look up */
+      const b = Math.sin(t * 14);
+      return {
+        lean: -0.08, head: -0.1,
+        th: [0.3 + 0.12 * b, 0.36 + 0.12 * b], sh: [-0.25 - 0.12 * b, -0.2 - 0.12 * b],
+        ua: [1.7 + 0.45 * Math.sin(t * 14), 1.7 + 0.45 * Math.sin(t * 14 + Math.PI)], fa: [2.7, 2.7],
+      };
+    },
+    reach(): Pose {
+      /* a jump that falls short: everything stretched straight up */
+      return { lean: -0.05, head: 0.1, th: [-0.1, 0.12], sh: [-0.25, 0.02], ua: [3.0, 3.1], fa: [3.05, 3.15] };
+    },
+    miss(t: number): Pose {
+      /* missed again: shoulders slump, head shakes */
+      return { lean: 0.3, head: -0.3 + 0.25 * Math.sin(t * 18), th: [0.35, 0.4], sh: [-0.3, -0.25], ua: [-0.1, 0.05], fa: [0, 0.1] };
+    },
+    climb(ph: number): Pose {
+      /* up the front of the i, seen from behind: every limb mirrored
+         either side of the stem (far limbs get negative angles). hand
+         over hand, one arm reaching high while the other pulls, and the
+         opposite knee bunching up to push */
+      const a = Math.sin(ph);
+      const uF = 2.6 + 0.3 * a, uN = 2.6 - 0.3 * a;
+      const tF = 0.8 - 0.35 * a, tN = 0.8 + 0.35 * a;
+      return {
+        lean: 0, head: 0,
+        ua: [-uF, uN], fa: [-(uF + 0.3), uN + 0.3],
+        th: [-tF, tN], sh: [0.15, -0.15],
+      };
+    },
+    plank(hs: number): Pose {
+      /* push-up position, shoulders hs (in H) off the letter: one rigid
+         line from the toes, arms placed by IK */
+      const th = Math.asin(clamp(hs / 0.77, 0, 1));
+      const leg = -(Math.PI / 2 - th);
+      return { lean: Math.PI / 2 - th, head: -0.35, th: [leg - 0.02, leg], sh: [leg - 0.02, leg], ua: [0, 0.05], fa: [0, 0.05] };
+    },
+    move(m: Move, lt: number, d: number, t: number): Pose {
+      /* one dance or boxing move, lt seconds into it (of d). knees bob
+         on the beat */
+      const b = lt / BEAT, ph = b - Math.floor(b), odd = Math.floor(b) % 2 === 1;
+      const bob = 0.5 - 0.5 * Math.cos(ph * TAU);
+      const knees = { th: [0.3 * bob, 0.35 * bob] as Pair, sh: [-0.3 * bob, -0.25 * bob] as Pair };
+      /* punches snap out and back: 0 → 1 → 0 over the move */
+      const e = Math.sin(Math.PI * clamp(lt / d, 0, 1));
+      const sway = Math.sin(t * 12);
+      const guard: Pose = {
+        lean: 0.15, head: -0.1,
+        th: [-0.25 + 0.08 * sway, 0.3 + 0.08 * sway], sh: [-0.35, 0.05],
+        ua: [0.7, 0.9], fa: [2.6, 2.75],
+      };
+      switch (m) {
+        case "disco":
+          return { lean: 0.05, head: odd ? -0.1 : 0.2, ...knees, ua: odd ? [2.6, -0.5] : [-0.5, 2.6], fa: odd ? [2.7, -0.4] : [-0.4, 2.7] };
+        case "wave": {
+          const w = Math.sin(t * 14);
+          return { lean: 0.18 * Math.sin(b * Math.PI), head: 0.1, ...knees, ua: [2.85, 2.95], fa: [2.85 + 0.5 * w, 2.95 - 0.5 * w] };
+        }
+        case "shuffle": {
+          const k = Math.floor(b * 2) % 2, p = Math.sin(t * 14) * 0.6;
+          const kick: Pair = [0.7, 0.4], plant: Pair = [0.15, -0.15];
+          return { lean: 0.1, head: 0, th: k ? [kick[0], plant[0]] : [plant[0], kick[0]], sh: k ? [kick[1], plant[1]] : [plant[1], kick[1]], ua: [0.9 + p, 0.9 - p], fa: [2.0 + p, 2.0 - p] };
+        }
+        case "robot":
+          /* stiff right angles, switching sides on the beat, head ticking */
+          return { lean: 0, head: odd ? 0.15 : -0.15, th: [-0.05, 0.05], sh: [-0.05, 0.05], ua: odd ? [1.57, -0.3] : [-0.3, 1.57], fa: odd ? [3.14, 1.27] : [1.27, 3.14] };
+        case "sprinkler": {
+          /* one arm straight out, ratcheting round in steps; other hand
+             behind his head */
+          const notch = Math.floor(b * 4) % 4;
+          return { lean: 0.05, head: 0.1, ...knees, ua: [2.7, 1.1 + notch * 0.18], fa: [4.2, 1.1 + notch * 0.18] };
+        }
+        case "bounce":
+          /* deep knee bounce, fists pumping, head nodding */
+          return { lean: 0.15, head: -0.25 * bob, th: [0.6 * bob, 0.65 * bob], sh: [-0.6 * bob, -0.55 * bob], ua: [0.6 + 0.6 * bob, 1.2 - 0.6 * bob], fa: [2.5, 2.5] };
+        case "clap":
+          /* hands together up in front on the beat, apart between */
+          return bob < 0.5
+            ? { lean: 0, head: 0.15, ...knees, ua: [2.3, 2.3], fa: [2.5, 2.5] }
+            : { lean: 0.05, head: 0, ...knees, ua: [1.0, 2.8], fa: [0.8, 3.0] };
+        case "spin":
+          /* arms out, turning round on each beat */
+          return { lean: 0, head: 0.1, ...knees, ua: [-1.57, 1.57], fa: [-1.6, 1.6] };
+        case "tada":
+          return { lean: -0.12, head: 0.15, th: [-0.25, 0.25], sh: [-0.25, 0.25], ua: [-2.5, 2.5], fa: [-2.6, 2.6] };
+        case "dab":
+          return { lean: 0.5, head: 0.7, th: [-0.2, 0.2], sh: [-0.2, 0.2], ua: [-2.3, 2.0], fa: [-2.3, 3.4] };
+        case "freeze":
+          return { lean: -0.05, head: 0.15, th: [-0.05, 1.6], sh: [-0.05, 0.1], ua: [-2.5, 2.5], fa: [-2.6, 2.6] };
+        case "guard":
+          return guard;
+        case "jab":
+          return { ...guard, lean: 0.15 + 0.1 * e, ua: [0.7, lerp(0.9, 1.62, e)], fa: [2.6, lerp(2.75, 1.6, e)] };
+        case "cross":
+          return { ...guard, lean: 0.15 + 0.25 * e, th: [lerp(-0.25, -0.4, e), 0.3], ua: [lerp(0.7, 1.65, e), 0.9], fa: [lerp(2.6, 1.6, e), 2.75] };
+        case "hook":
+          return { ...guard, lean: 0.15 + 0.2 * e, head: -0.2, ua: [0.7, lerp(0.9, 1.5, e)], fa: [2.6, lerp(2.75, 2.5, e)] };
+        case "upper":
+          return { ...guard, lean: 0.15 - 0.1 * e, th: [lerp(0.4, -0.25, e), lerp(0.5, 0.3, e)], sh: [lerp(-0.5, -0.35, e), lerp(-0.4, 0.05, e)], ua: [lerp(0.4, 1.0, e), 0.9], fa: [lerp(2.0, 3.0, e), 2.75] };
+        case "weave":
+          /* duck under and come up the other side */
+          return { ...guard, lean: 0.15 + 0.45 * e, head: -0.1 - 0.25 * e, th: [lerp(-0.25, 0.9, e), lerp(0.3, 1.0, e)], sh: [lerp(-0.35, -0.6, e), lerp(0.05, -0.5, e)] };
+      }
+    },
+    skid(): Pose {
+      /* hard braking: sitting back behind his feet, arms thrown out in
+         front for balance (legs are placed by IK) */
+      return { lean: -0.4, head: 0.15, th: [0.4, 0.5], sh: [0.4, 0.5], ua: [1.4, 1.75], fa: [1.8, 2.15] };
+    },
+    balance(t: number, rock: number, k: number): Pose {
+      /* pitched over the edge by his own momentum and rocking back:
+         torso follows the rock, arms windmill, fading as he steadies */
+      const w = t * 15;
+      return {
+        lean: 0.15 + 0.4 * rock, head: -0.35 * k,
+        th: [0.1, 0.1], sh: [0.1, 0.1],
+        ua: [2.0 + 2.2 * Math.sin(w) * k, 2.0 + 2.2 * Math.sin(w + Math.PI) * k], fa: [2.3 + 2.2 * Math.sin(w) * k, 2.3 + 2.2 * Math.sin(w + Math.PI) * k],
+      };
+    },
+    lowerDown(): Pose {
+      /* squatting at a ledge under the ceiling: chest low over the
+         knees, hands down on the edge to steady himself (legs are placed
+         by IK during the step-down) */
+      return { lean: 0.75, head: -0.25, th: [1.3, 1.35], sh: [-0.8, -0.75], ua: [0.35, 0.5], fa: [0.05, 0.15] };
+    },
+    muscle(t: number): Pose {
+      /* the muscle-up, still from behind and mirrored. a tremble in the
+         arms through the hard part */
+      const shake = 0.05 * Math.sin(t * 45);
+      if (t < MU[0]) {
+        /* dead hang: arms straight up, legs swinging to get going */
+        const k = 0.2 * Math.sin(t * 14);
+        return { lean: 0, head: 0.1, ua: [-2.95, 2.95], fa: [-3.05, 3.05], th: [-0.1 - k, 0.1 + k], sh: [0.05, -0.05] };
+      }
+      if (t < MU[1]) {
+        /* pulling: elbows out and down, knees tucked up with the effort */
+        return { lean: 0, head: -0.15, ua: [-2.1 - shake, 2.1 + shake], fa: [-2.95, 2.95], th: [-0.75, 0.75], sh: [0.25, -0.25] };
+      }
+      if (t < MU[2]) {
+        /* over the top: pressing down, hands under the shoulders */
+        return { lean: 0, head: -0.2, ua: [-0.8 - shake, 0.8 + shake], fa: [0.35, -0.35], th: [-0.15, 0.15], sh: [0.05, -0.05] };
+      }
+      /* one knee up onto the top, arms locked out */
+      return { lean: 0, head: 0, ua: [-0.35, 0.35], fa: [-0.1, 0.1], th: [-0.1, 1.9], sh: [0.05, 0.5] };
+    },
+    phew(t: number): Pose {
+      /* made it: wipes his brow, then slumps with relief */
+      if (t < 0.85) {
+        const s = P.stand(t);
+        return { ...s, lean: 0.08, head: -0.15, ua: [s.ua[0], 2.3], fa: [s.fa[0], 3.8 + 0.35 * Math.sin(t * 14)] };
+      }
+      const b = Math.sin(t * 3);
+      return { lean: 0.25 + 0.05 * b, head: -0.4, th: [0.15, 0.22], sh: [-0.12, -0.08], ua: [0.08, 0.12], fa: [0.05, 0.1] };
+    },
+  };
+
+  /* ── module state (reset per page) ───────────── */
+  let layer: HTMLElement | null = null;
+  let svgFar: SVGPathElement, svgNear: SVGPathElement, svgHead: SVGCircleElement;
+  let svgFx: SVGCircleElement, svgSay: SVGTextElement;
+  let svgFace: SVGGElement, svgEyes: SVGEllipseElement[] = [];
+  /* a sweat drop flicked off his head (one at a time) */
+  let drop: { x: number; y: number; vx: number; vy: number; life: number } | null = null;
+  let dropReq = false;
+  let rows: Row[] = [];
+  /* the eyebrow line above the headline ("hi, i'm gosh."): a ceiling,
+     one segment per letter, at the bottom of its ink */
+  let ceiling: { x1: number; x2: number; y: number }[] = [];
+  let duckNow = 0; // 0 = upright, 1 = fully ducked
+  let rotGone = false;
+  let lastIn = -Infinity; // clock time the current rotating word arrived
+  let startedAt = 0;       // clock time he first appeared
+  let justSat = false;     // sat last, and hasn't walked anywhere since
+  let nextShowAt = 0;      // push-ups: not before this clock time
+  let nextDanceAt = 0;     // dancing: not before this clock time
+  let introK = 1;          // how much bigger he's drawn in the intro
+  const DROP_DELAY = 6;    // s before he may first drop through a gap
+  let H = 40;              // figure height in px, derived from the headline size
+  let st: State = { kind: "off" };
+  const me = { x: 0, y: 0, face: 1, row: 0, idx: 0 };
+  let pose: Pose = P.stand(0);
+  let hip = { x: 0, y: 0 };
+  let walkPhase = 0;
+  let feet: [Pt, Pt] = [{ x: 0, y: 0 }, { x: 0, y: 0 }]; // where his feet were last drawn [far, near]
+  /* turning round is drawn, not instant: the figure swings through
+     side-on (squashed to nothing) to face the other way */
+  const TURN_T = 0.2;
+  let drawFace = 1, turnFrom = 1, turnU = 1;
+  let running = false; // sprinting at a word gap
+  let spin = 0;   // whole-body rotation, for flips
+  let clock = 0;
+  let last = 0;
+  let cleanup: (() => void)[] = [];
+
+  /* ── measuring the headline ──────────────────── */
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d")!;
+
+  function setCtxFont(el: Element) {
+    const cs = getComputedStyle(el);
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    if ("fontStretch" in ctx) (ctx as any).fontStretch = cs.fontStretch === "normal" ? "normal" : "semi-expanded";
+    return cs;
+  }
+
+  /* every visible character of `el` as a standable surface: its ink
+     top (not its line box), so he stands on the letter itself. the
+     dot of an i counts. */
+  function measureChars(el: HTMLElement, origin: DOMRect) {
+    const cs = setCtxFont(el);
+    const ls = parseFloat(cs.letterSpacing) || 0;
+    const range = document.createRange();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const out: { x1: number; x2: number; y: number; base: number; lineTop: number; ch: string; wordStart: boolean }[] = [];
+    let afterSpace = false;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent ?? "";
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (/\s/.test(ch)) { afterSpace = true; continue; }
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const r = range.getClientRects()[0];
+        if (!r || r.width === 0) continue;
+        const m = ctx.measureText(ch);
+        const adv = m.width || r.width;
+        const scale = clamp((r.width - ls) / adv, 0.5, 2);
+        const base = r.top + (m.fontBoundingBoxAscent ?? r.height * 0.78);
+        let x1 = r.left - m.actualBoundingBoxLeft * scale;
+        let x2 = r.left + m.actualBoundingBoxRight * scale;
+        if (!(x2 > x1)) { x1 = r.left + r.width * 0.1; x2 = r.right - r.width * 0.1; }
+        out.push({
+          x1: x1 - origin.left, x2: x2 - origin.left,
+          y: base - m.actualBoundingBoxAscent - origin.top, base: base - origin.top,
+          lineTop: r.top - origin.top, ch, wordStart: afterSpace,
+        });
+        afterSpace = false;
+      }
+    }
+    return out;
+  }
+
+  /* split characters into visual rows (a rotating word wraps onto two
+     lines on phones) */
+  function toRows(chars: ReturnType<typeof measureChars>, kind: RowKind, tol: number): Row[] {
+    const groups: (typeof chars)[] = [];
+    for (const c of chars) {
+      const g = groups.find((g) => Math.abs(g[0].lineTop - c.lineTop) < tol);
+      g ? g.push(c) : groups.push([c]);
+    }
+    return groups.map((g) => ({
+      kind,
+      s: g.sort((a, b) => a.x1 - b.x1).map((c) => ({ x1: c.x1, x2: c.x2, y: c.y, base: c.base, ch: c.ch, wordStart: c.wordStart, row: 0, idx: 0 })),
+    }));
+  }
+
+  function measure() {
+    if (!layer) return;
+    const hero = layer.closest("section") ?? layer.parentElement!;
+    const origin = layer.getBoundingClientRect();
+    const lines = hero.querySelectorAll<HTMLElement>(".line");
+    const rot = document.getElementById("rot-word");
+    if (lines.length < 2) return;
+
+    /* his size is a fixed fraction of the type, on every screen and at
+       every zoom, so he always looks the same against the letters */
+    const size = parseFloat(getComputedStyle(lines[0]).fontSize);
+    H = Math.max(8, size * 0.42);
+    const tol = size * 0.4;
+
+    const next: Row[] = [];
+    next.push(...toRows(measureChars(lines[0], origin), "static", tol));
+    /* the rotating line is the floor: nothing below it is standable */
+    if (rot) next.push(...toRows(measureChars(rot, origin), "rot", tol));
+
+    next.forEach((row, ri) => row.s.forEach((s, si) => { s.row = ri; s.idx = si; }));
+    rows = next;
+
+    ceiling = [];
+    const brow = hero.querySelector<HTMLElement>(".hero-eyebrow");
+    if (brow) {
+      setCtxFont(brow);
+      const range = document.createRange();
+      const walker = document.createTreeWalker(brow, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = n.textContent ?? "";
+        for (let i = 0; i < text.length; i++) {
+          if (/\s/.test(text[i])) continue;
+          range.setStart(n, i);
+          range.setEnd(n, i + 1);
+          const r = range.getClientRects()[0];
+          if (!r || r.width === 0) continue;
+          const m = ctx.measureText(text[i]);
+          const base = r.top + (m.fontBoundingBoxAscent ?? r.height * 0.78);
+          ceiling.push({ x1: r.left - origin.left, x2: r.right - origin.left, y: base + m.actualBoundingBoxDescent - origin.top });
+        }
+      }
+    }
+
+    const sw = Math.max(1.6, H * 0.05);
+    [svgFar, svgNear, svgHead].forEach((el) => el.setAttribute("stroke-width", String(sw)));
+    laidOut = layoutKey();
+  }
+
+  /* what his world's geometry depends on: the headline's size and the
+     eyebrow's place relative to it. a resize that leaves these alone
+     (a phone's address bar, a height-only change) needn't move him */
+  let laidOut = "";
+  function layoutKey() {
+    if (!layer) return "";
+    const h = layer.getBoundingClientRect();
+    const b = (layer.closest("section") ?? document).querySelector(".hero-eyebrow")?.getBoundingClientRect();
+    return [h.width, h.height, b ? b.left - h.left : 0, b ? b.top - h.top : 0, b?.width ?? 0].map((v) => v.toFixed(1)).join(",");
+  }
+
+  const usable = (r: Row) => !(r.kind === "rot" && rotGone);
+  const allSurfs = () => rows.filter(usable).flatMap((r) => r.s);
+  const headlineRows = () => rows.map((r, i) => ({ r, i })).filter(({ r }) => usable(r));
+  const here = (): Surf | undefined => rows[me.row]?.s[me.idx];
+  const pad = (s: Surf) => Math.min(H * 0.1, (s.x2 - s.x1) * 0.3);
+  /* letters whose tops curve away at the sides: their ink top only
+     holds near the middle, so jumps take off and land further in */
+  const ROUND = "acegos";
+  /* the muscle-up at the top of the climb: hang, pull (two heaves),
+     press over the top, knee up. times in s; hip heights relative to
+     the top of the i, in H */
+  const MU = [0.4, 1.15, 1.6, 2.05];
+  const MU_HANG = 0.63;
+
+  /* push-ups: get down, two reps, a third that he grinds out, get up.
+     returns how far down into the plank he is (w, 0..1), shoulder
+     height (hs, in H) and whether he's straining */
+  const PU = { down: 0.6, rep: 1.0, last: 1.7, up: 0.6 };
+  const PU_T = PU.down + PU.rep * 2 + PU.last + PU.up;
+  function pushPlan(t: number) {
+    const HI = 0.3, LO = 0.1;
+    if (t < PU.down) return { w: ease(t / PU.down), hs: HI, strain: false };
+    let r = t - PU.down;
+    if (r < PU.rep * 2) {
+      r %= PU.rep;
+      const hs = r < 0.45 ? lerp(HI, LO, ease(r / 0.45)) : r < 0.5 ? LO : lerp(LO, HI, ease((r - 0.5) / 0.5));
+      return { w: 1, hs, strain: false };
+    }
+    r -= PU.rep * 2;
+    if (r < PU.last) {
+      /* the third: down fine, then up slow, stalls shaking, and makes it */
+      if (r < 0.5) return { w: 1, hs: lerp(HI, LO, ease(r / 0.5)), strain: false };
+      if (r < 0.9) return { w: 1, hs: lerp(LO, 0.18, ease((r - 0.5) / 0.4)), strain: true };
+      if (r < 1.3) return { w: 1, hs: 0.18 - 0.015 * Math.sin((r - 0.9) * 9), strain: true };
+      return { w: 1, hs: lerp(0.17, HI, ease((r - 1.3) / 0.4)), strain: true };
+    }
+    r -= PU.last;
+    return { w: 1 - ease(r / PU.up), hs: HI, strain: false };
+  }
+
+  const SKID_SETTLE = 0.6; // s standing still after recovering from the overshoot
+  /* the overshoot: skid to the edge (sk), pitch and rock over it (te),
+     weight back (re). times in s */
+  const SKID = { sk: 0.34, te: 1.0, re: 1.3 };
+  /* hip and both feet through the overshoot. both feet stay down: they
+     slide together to the edge with his weight thrown back behind them,
+     stop dead, his body pitches forward over them and rocks back, dying
+     away, then he settles back over his feet */
+  function skidPlan(sd: Extract<State, { kind: "skid" }>) {
+    const t = sd.t, f = sd.dir, y = me.y;
+    const { x0, xe } = sd;
+    let fx: number, hip: Pt, rock = 0, v = 0;
+    if (t < SKID.sk) {
+      const u = t / SKID.sk;
+      fx = lerp(x0, xe, 1 - (1 - u) * (1 - u));                    // decelerating slide
+      /* weight thrown back behind his feet, starting from right over
+         them (where he landed) and ending where the rocking starts */
+      const back = u < 0.4 ? 0.14 * ease(u / 0.4) : lerp(0.14, 0.05, ease((u - 0.4) / 0.6));
+      hip = { x: fx - f * H * back, y: y - H * 0.34 }; // sat back, knees bent
+    } else if (t < SKID.te) {
+      v = (t - SKID.sk) / (SKID.te - SKID.sk);
+      rock = Math.sin(v * Math.PI * 3) * (1 - v);                   // forward first, dying away
+      fx = xe;
+      hip = { x: xe - f * H * 0.05 + f * H * 0.1 * rock, y: y - H * (0.4 - 0.02 * Math.abs(rock)) };
+    } else {
+      const w = ease((t - SKID.te) / (SKID.re - SKID.te));
+      fx = lerp(xe, xe - f * H * 0.06, w);
+      hip = { x: lerp(xe - f * H * 0.05, xe - f * H * 0.06, w), y: y - H * lerp(0.4, 0.44, w) };
+    }
+    /* lead (near) foot at the front, the other a little behind it */
+    const feet: [Pt, Pt] = [{ x: fx - f * H * 0.1, y }, { x: fx, y }];
+    return { hip, feet, rock, v };
+  }
+  const BEAT = 0.45; // dance tempo
+
+  /* a routine: usually three random dance moves and a finish, sometimes
+     a round of shadowboxing instead */
+  function buildDance(): Step[] {
+    if (Math.random() < 0.3) {
+      const combos: Step[][] = [
+        [{ m: "jab", d: 0.28 }, { m: "jab", d: 0.28 }, { m: "cross", d: 0.38 }],
+        [{ m: "jab", d: 0.28 }, { m: "cross", d: 0.38 }, { m: "hook", d: 0.36 }],
+        [{ m: "weave", d: 0.5 }, { m: "hook", d: 0.36 }, { m: "upper", d: 0.4 }],
+        [{ m: "cross", d: 0.38 }, { m: "weave", d: 0.5 }, { m: "cross", d: 0.38 }],
+      ];
+      const out: Step[] = [{ m: "guard", d: 0.5 }];
+      for (let k = 0; k < 3; k++) out.push(...pick(combos), { m: "guard", d: k < 2 ? 0.35 : 0.5 });
+      return out;
+    }
+    const pool: Move[] = ["disco", "wave", "shuffle", "robot", "sprinkler", "bounce", "clap", "spin"];
+    const out: Step[] = [];
+    for (let k = 0; k < 3; k++) {
+      const m = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      out.push({ m, d: BEAT * (m === "spin" || Math.random() < 0.6 ? 2 : 4) });
+    }
+    out.push({ m: pick<Move>(["tada", "dab", "freeze"]), d: 0.7 });
+    return out;
+  }
+
+  /* which step of the routine t falls in, and how far into it */
+  function danceAt(steps: Step[], t: number): { step: Step; lt: number } | null {
+    for (const step of steps) {
+      if (t < step.d) return { step, lt: t };
+      t -= step.d;
+    }
+    return null;
+  }
+  function muscleHip(t: number, top: number): number {
+    if (t < MU[0]) return top + H * (MU_HANG + 0.03 * Math.sin(t * 14));
+    if (t < MU[1]) {
+      /* the pull stalls halfway, then he grinds out the rest */
+      const u = (t - MU[0]) / (MU[1] - MU[0]);
+      const e = u < 0.5 ? ease(u / 0.5) * 0.55 : 0.55 + ease((u - 0.5) / 0.5) * 0.45;
+      return top + H * lerp(MU_HANG, 0.34, e);
+    }
+    if (t < MU[2]) return top + H * lerp(0.34, 0.02, ease((t - MU[1]) / (MU[2] - MU[1])));
+    return top + H * lerp(0.02, -0.42, ease((t - MU[2]) / (MU[3] - MU[2])));
+  }
+  /* letters whose tops curve down at a side, so the solid footing is
+     only the middle: jumps take off and land further in, and walking
+     across a gap between two of them is a long stride, not a glide */
+  const CURVED = "abcdeghmnopqrs";
+  const inset = (s: Surf) => (CURVED.includes(s.ch) ? Math.max(pad(s), (s.x2 - s.x1) * 0.3) : pad(s));
+  const center = (s: Surf) => (s.x1 + s.x2) / 2;
+
+  function nearestSurf(x: number, y: number): Surf | undefined {
+    let best: Surf | undefined, d = Infinity;
+    for (const s of allSurfs()) {
+      const dd = Math.hypot(center(s) - x, s.y - y);
+      if (dd < d) { d = dd; best = s; }
+    }
+    return best;
+  }
+
+  const hdist = (s: Surf, x: number) => Math.max(0, s.x1 - x, x - s.x2);
+
+  /* a letter of the rotating word under x (within a small reach),
+     upper row first */
+  function rotBelow(x: number, y: number): Surf | undefined {
+    if (rotGone) return;
+    return rows
+      .filter((r) => r.kind === "rot")
+      .flatMap((r) => r.s)
+      .filter((s) => s.y > y + H * 0.5 && hdist(s, x) < H * 0.35)
+      .sort((a, b) => a.row - b.row || hdist(a, x) - hdist(b, x))[0];
+  }
+
+  /* the spaces between words on the static line(s). only real spaces in
+     the text: the ink gap between some letter pairs (c|i) is wide
+     enough to be mistaken for one */
+  function wordGaps() {
+    const gaps: { left: Surf; right: Surf; x: number }[] = [];
+    for (const row of rows) {
+      if (row.kind !== "static") continue;
+      for (let i = 0; i < row.s.length - 1; i++) {
+        const left = row.s[i], right = row.s[i + 1];
+        if (right.wordStart) gaps.push({ left, right, x: (left.x2 + right.x1) / 2 });
+      }
+    }
+    return gaps;
+  }
+
+  /* the only way down: a word gap with the rotating word under it */
+  const droppableGaps = () => wordGaps().filter((g) => rotBelow(g.x, Math.max(g.left.y, g.right.y)));
+
+  /* ── the ceiling ─────────────────────────────── */
+  const STAND_H = 1.08; // head top above his feet, in H
+  const DUCK_H = 0.68;  // fully ducked
+  const SIT_H = 0.66;   // seated, above the seat
+  const AIR_H = 1.25;   // a normal jump, arms overhead
+  const LEAP_CLEAR = 0.4; // a long jump's peak above the higher end, in H
+  const LOW_H = 0.7;    // a flattened jump (airLow pose, head top above feet)
+
+  /* the lowest ceiling over x (his head is about a fifth of H wide),
+     or -Infinity where there isn't one */
+  function ceilAt(x: number): number {
+    const w = H * 0.15;
+    let y = -Infinity;
+    for (const c of ceiling) if (x >= c.x1 - w && x <= c.x2 + w && c.y > y) y = c.y;
+    return y;
+  }
+
+  const headroom = (x: number, y: number) => y - ceilAt(x);
+
+  /* how much he has to duck standing at x on a surface at y */
+  function duckFor(x: number, y: number): number {
+    const room = headroom(x, y) / H - 0.06;
+    return clamp((STAND_H - room) / (STAND_H - DUCK_H), 0, 1);
+  }
+
+  /* too low even to duck under: a wall */
+  const blocked = (s: Surf) => headroom(center(s), s.y) / H - 0.04 < DUCK_H;
+
+  function stand(s: Surf) {
+    me.row = s.row;
+    me.idx = s.idx;
+    me.y = s.y;
+  }
+
+  /* ── behaviours ──────────────────────────────── */
+  const G = () => H * 28; // gravity, px/s²
+
+  function idle(variant?: "stand" | "wave" | "stretch" | "dazed", dur?: number) {
+    const r = Math.random();
+    const cramped = duckFor(me.x, me.y) > 0;
+    const v = variant ?? (cramped ? "stand" : r < 0.12 ? "wave" : r < 0.2 ? "stretch" : "stand");
+    /* crouched under the line above is no place to hang about: a beat,
+       then decide() walks him out from under it */
+    const d = cramped ? Math.min(dur ?? Infinity, rand(0.15, 0.35)) : dur ?? rand(1.4, 3.2);
+    st = { kind: "idle", t: 0, dur: d, variant: v, flipAt: cramped ? 2 : Math.random() < 0.35 ? rand(0.4, 0.8) : 2 };
+  }
+
+  function land(s: Surf, impact: number, then?: () => void, forceBig = false) {
+    stand(s);
+    const big = forceBig || impact > H * 14;
+    /* down on the rotating word he doesn't hang about: shorter daze */
+    const low = rows[s.row]?.kind === "rot";
+    st = {
+      kind: "land", t: 0, dur: big ? 0.38 : 0.14, big,
+      then: then ?? (() => (big ? idle("dazed", low ? rand(0.7, 1) : rand(1.2, 1.8)) : low ? idle("stand", rand(0.15, 0.3)) : idle(undefined, rand(0.4, 1.4)))),
+    };
+  }
+
+  function hopTo(dest: Surf, x: number, then: () => void, opts: HopOpts = {}) {
+    const { leap = false, crouch = false, arrive, shrink } = opts;
+    const x0 = me.x, y0 = me.y;
+    const dy = dest.y - y0;
+    const dist = Math.hypot(x - x0, dy);
+    const T = leap ? clamp(0.45 + dist / (H * 7), 0.45, 0.85) : clamp(0.26 + dist / (H * 9), 0.26, 0.7);
+    /* a leap clears the higher end by the same modest margin however far
+       it goes (a long one is flatter, not taller) */
+    let h = leap ? Math.abs(dy) / 2 + LEAP_CLEAR * H : Math.abs(dy) / 2 + H * 0.35 + dist * 0.08;
+    /* under the ceiling: the highest arc whose top clears it. if the
+       planned jump won't fit, it becomes a low one */
+    const maxH = (bodyH: number) => {
+      let m = Infinity;
+      for (let i = 1; i < 10; i++) {
+        const u = i / 10;
+        const c = ceilAt(lerp(x0, x, u));
+        if (c === -Infinity) continue;
+        m = Math.min(m, (lerp(y0, dest.y, u) - (c + H * (bodyH + 0.05))) / (4 * u * (1 - u)));
+      }
+      return m;
+    };
+    let low = false;
+    /* (the intro jump ignores the ceiling: the eyebrow is still moving
+       into place while he's in the air) */
+    if (!shrink && (crouch || h > maxH(AIR_H))) {
+      low = true;
+      /* as high as fits, down to a flat skip across. a chosen crouched
+         hop is only a small lift even in the open */
+      h = clamp(maxH(LOW_H), 0, crouch ? H * 0.12 : Math.abs(dy) / 2 + H * 0.35 + dist * 0.08);
+    }
+    if (Math.abs(x - x0) > 1) me.face = Math.sign(x - x0);
+    st = { kind: "prehop", t: 0, hop: { x0, y0, x1: x, y1: dest.y, T, h, dest, then, leap, low, arrive, shrink } };
+  }
+
+  /* ── stepping down ───────────────────────────
+     from a tall letter to a shorter one within a word, he climbs down
+     rather than jumping: squats at the edge with his hands on it,
+     reaches the lead foot down onto the lower letter, shifts his weight
+     over, and brings the back foot after. never airborne. */
+  function startStepDown(from: Surf, dest: Surf, x1: number, then: () => void) {
+    const drop = dest.y - me.y;
+    const ex = x1 > me.x ? from.x2 : from.x1; // the tall letter's edge
+    st = { kind: "stepdown", t: 0, T: clamp(0.75 + (drop / H) * 0.5, 0.75, 1.1), x0: me.x, y0: me.y, x1, y1: dest.y, ex, dest, then };
+  }
+
+  /* where his hip, feet and hands are, u (0..1) of the way through.
+     the hands do the work: planted on the tall letter's edge, they take
+     his weight while both feet come down, the back one lifting off soon
+     after the front one goes, then let go once he's standing below */
+  function stepPlan(sd: Extract<State, { kind: "stepdown" }>) {
+    const u = clamp(sd.t / sd.T, 0, 1);
+    const f = Math.sign(sd.x1 - sd.x0) || me.face;
+    const { x0, y0, x1, y1, ex } = sd;
+    const seg = (a: number, b: number) => ease((u - a) / (b - a));
+    const arc = (a: number, b: number) => Math.sin(clamp((u - a) / (b - a), 0, 1) * Math.PI);
+
+    /* hip: squats at the edge, lowers off it on his hands, settles.
+     starts and ends at his walking height (standing, or ducked under
+     the eyebrow) */
+    const hs = lerp(0.44, 0.22, duckNow);
+    let hip: { x: number; y: number };
+    if (u < 0.25) hip = { x: x0, y: y0 - H * lerp(hs, 0.12, seg(0, 0.25)) };
+    else if (u < 0.72) hip = { x: lerp(x0, (ex + x1) / 2, seg(0.25, 0.72)), y: lerp(y0 - H * 0.12, y1 - H * 0.14, seg(0.25, 0.72)) };
+    else hip = { x: lerp((ex + x1) / 2, x1, seg(0.72, 1)), y: lerp(y1 - H * 0.14, y1 - H * hs, seg(0.72, 1)) };
+
+    /* lead foot: over the edge (out first, then down) onto the lower letter */
+    const fx0 = x0 + f * H * 0.06, fx1 = x1 + f * H * 0.06;
+    const v = seg(0.25, 0.55);
+    const front = { x: lerp(fx0, fx1, ease(Math.min(1, v * 1.5))), y: lerp(y0, y1, ease(Math.max(0, v * 1.4 - 0.4))) - H * 0.05 * arc(0.25, 0.45) };
+    /* back foot: lifts once the hands have him, swings down after */
+    const bx0 = x0 - f * H * 0.06, bx1 = x1 - f * H * 0.08;
+    const w = seg(0.4, 0.7);
+    const back = { x: lerp(bx0, bx1, w), y: lerp(y0, y1, ease(w)) - H * 0.08 * arc(0.4, 0.7) };
+
+    /* hands: on the edge of the tall letter, from the squat until he's
+       down, then released */
+    const grip = u < 0.25 ? seg(0.05, 0.25) : u < 0.72 ? 1 : 1 - seg(0.72, 0.88);
+    const hands = { near: { x: ex - f * H * 0.04, y: y0 }, far: { x: ex - f * H * 0.1, y: y0 } };
+    return { u, f, hip, front, back, hands, grip };
+  }
+
+  /* across a gap with no footing: a little leap, the way you'd step
+     over a puddle. it starts from wherever his feet are mid-walk: the
+     front one is the take-off foot and stays planted to push off, the
+     back one swings across and lands on the far side first, then the
+     take-off foot follows through past it. the hip keeps his walking
+     pace, rising a touch and giving a little on landing */
+  function stridePlan(sd: Extract<State, { kind: "stride" }>) {
+    const u = clamp(sd.t / sd.T, 0, 1);
+    const f = Math.sign(sd.xb - sd.xa) || me.face;
+    const { xa, xb, xc, y0, y1, s0, p0 } = sd;
+    const seg = (a: number, b: number) => ease((u - a) / (b - a));
+    const arc = (a: number, b: number) => Math.sin(clamp((u - a) / (b - a), 0, 1) * Math.PI);
+    const hipH = H * lerp(0.44, 0.24, duckNow);
+    const lift = H * lerp(0.06, 0.02, duckNow) * arc(0.2, 0.7) - H * 0.03 * arc(0.55, 0.95);
+    const swing = { x: lerp(s0.x, xb, seg(0, 0.6)), y: lerp(s0.y, y1, seg(0, 0.6)) - H * 0.1 * arc(0, 0.6) };
+    const push = { x: lerp(p0.x, xc, seg(0.3, 0.95)), y: lerp(p0.y, y1, seg(0.3, 0.95)) - H * 0.1 * arc(0.3, 0.95) };
+    const hip = { x: lerp(xa, (xb + xc) / 2, u), y: lerp(y0, y1, u) - hipH - lift };
+    const fp: [Pt, Pt] = sd.sw === 0 ? [swing, push] : [push, swing];
+    return { u, f, hip, feet: fp };
+  }
+
+  /* two-bone IK: the two angles (from straight down, positive = facing
+     direction) that put the end at `end`. bend +1: middle joint
+     forward (knees), -1: back (elbows). out of reach, it points at it
+     fully extended */
+  function ik(root: { x: number; y: number }, end: { x: number; y: number }, f: number, L: number, bend: number): [number, number] {
+    const dx = (end.x - root.x) * f, dy = end.y - root.y;
+    const d = Math.min(Math.hypot(dx, dy), L * 2 * 0.999);
+    const phi = Math.atan2(dx, dy);
+    const a = Math.acos(d / (2 * L)) * bend;
+    return [phi + a, phi - a];
+  }
+
+  /* ── the tunnel ──────────────────────────────
+     the stretch of line 1 under the eyebrow. it's one-way: once he's
+     in, he keeps going until he comes out the far side, and he doesn't
+     turn straight back into it afterwards. nothing stops in there */
+  const cramped = (q: Surf) => duckFor(center(q), q.y) > 0;
+
+  /* the sprint before a word gap starts this far (in H) from its edge.
+     he never stops inside that stretch of line 1: setting off from a
+     standstill there would leave him no run-up for the leap */
+  const RUNUP = 1.6;
+  function inRunZone(q: Surf): boolean {
+    const row = rows[q.row];
+    if (!row || row.kind !== "static") return false;
+    for (let k = 0; k < row.s.length - 1; k++) {
+      const l = row.s[k], r = row.s[k + 1];
+      if (!r.wordStart) continue;
+      if (q.idx <= l.idx && l.x2 - center(q) < H * RUNUP) return true;
+      if (q.idx >= r.idx && center(q) - r.x1 < H * RUNUP) return true;
+    }
+    return false;
+  }
+  let noReturn = { dir: 0, until: -Infinity };
+
+  function tunnel(row: Row | undefined): [number, number] | null {
+    if (!row || row.kind !== "static") return null;
+    let a = -1, b = -1;
+    row.s.forEach((q, i) => { if (cramped(q)) { if (a < 0) a = i; b = i; } });
+    return a < 0 ? null : [a, b];
+  }
+
+  /* anywhere in the tunnel's span, including a letter under a gap in
+     the eyebrow (between "hi," and "i'm") that happens to have nothing
+     directly over it. for where he may stop or arrive */
+  function inTunnel(q: Surf): boolean {
+    const tn = tunnel(rows[q.row]);
+    return !!tn && q.idx >= tn[0] && q.idx <= tn[1];
+  }
+
+  /* would walking from `from` to `to` take him back into the tunnel
+     the way he just came out of it? */
+  function backIntoTunnel(row: Row, from: number, to: number): boolean {
+    const tn = tunnel(row);
+    if (!tn || clock > noReturn.until || Math.sign(to - from) !== -noReturn.dir) return false;
+    return Math.max(from, to) >= tn[0] && Math.min(from, to) <= tn[1];
+  }
+
+  function walkTo(targetIdx: number, targetX: number, then: () => void, hurry?: Spot) {
+    const row = rows[me.row];
+    const tn = tunnel(row);
+    const dir = Math.sign(targetIdx - me.idx);
+    if (tn && dir !== 0) {
+      const [a, b] = tn;
+      if (targetIdx >= a && targetIdx <= b) {
+        /* a stop inside the tunnel becomes the first letter past it */
+        /* (and, past it, out of any run-up zone too) */
+        let exit = row.s[dir > 0 ? b + 1 : a - 1];
+        for (let k = exit?.idx ?? -1; exit && row.s[k]; k += dir) {
+          if (!inRunZone(row.s[k]) && !inTunnel(row.s[k])) { exit = row.s[k]; break; }
+        }
+        if (exit) { targetIdx = exit.idx; targetX = center(exit); then = () => idle(); }
+      }
+      if (Math.max(me.idx, targetIdx) >= a && Math.min(me.idx, targetIdx) <= b) noReturn = { dir, until: clock + 10 };
+    }
+    justSat = false;
+    /* heading back the way he was facing? turn round on the spot and
+       take a beat before setting off, never an instant about-face */
+    const heading = dir || Math.sign(targetX - me.x);
+    const go = () => { st = { kind: "walk", targetIdx, targetX, then, hurry }; };
+    if (heading && heading !== me.face) {
+      me.face = heading;
+      st = { kind: "idle", t: 0, dur: hurry ? 0.2 : 0.4, variant: "stand", flipAt: 2, next: go };
+      return;
+    }
+    go();
+  }
+
+  /* hopTo, minus the crouch: for jumps that start from a hang or a
+     moving word, where there's nothing to crouch on */
+  function jumpNow(dest: Surf, x: number, then: () => void, opts: HopOpts = {}) {
+    hopTo(dest, x, then, opts);
+    if (st.kind === "prehop") st = { kind: "hop", t: 0, hop: st.hop };
+  }
+
+  /* drop under gravity. with `forced`, aim for that letter; otherwise
+     the nearest standable surface below. drifts sideways as needed so
+     he always lands on something */
+  function fallFrom(vy0 = 0, forced?: Surf, oops = false) {
+    const below = allSurfs().filter((s) => s.y > me.y + 1);
+    let target: Surf | null = forced
+      ?? below.filter((s) => me.x >= s.x1 && me.x <= s.x2).sort((a, b) => a.y - b.y)[0]
+      ?? below.sort((a, b) => hdist(a, me.x) - hdist(b, me.x) || a.y - b.y)[0]
+      ?? null;
+    let vx = 0;
+    if (target && hdist(target, me.x) > 0) {
+      const tx = clamp(me.x, target.x1 + pad(target), target.x2 - pad(target));
+      const dy = Math.max(1, target.y - me.y), g = G();
+      const t = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * g * dy)) / g;
+      vx = (tx - me.x) / Math.max(t, 0.05);
+    }
+    st = { kind: "fall", vx, vy: vy0, target, oops };
+  }
+
+  /* arriving (on load, or after getting lost): always dropped onto
+     line 1, never the rotating word (that would mean falling past line
+     1 through whatever gap is above it). clear of the eyebrow, and well
+     away from the two word gaps, so he never starts out near the drop */
+  function respawn() {
+    const line1 = rows.filter((r) => r.kind === "static").flatMap((r) => r.s);
+    if (!line1.length) return;
+    const gapXs = wordGaps().map((g) => g.x);
+    const clear = (q: Surf) => gapXs.every((x) => Math.abs(center(q) - x) > H * 1.5);
+    const open = line1.filter((q) => ceilAt(center(q)) === -Infinity && !inTunnel(q));
+    const best = open.filter(clear);
+    const s = pick(best.length ? best : open.length ? open : line1);
+    me.x = center(s);
+    me.y = s.y - H * 3;
+    fallFrom(0, s);
+  }
+
+  /* the way down: he walks to the rounded letter beside a word gap
+     (the s of "specialize" or its e), peers over, and once the word
+     below has just arrived (so it's still there when he lands), his
+     feet slip on the curve and he slides off into the gap */
+  type Gap = { left: Surf; right: Surf; x: number };
+  /* which side of the gap he slips off: always the side he's already
+     on (leaping a gap only to turn round and fall into it is silly), and
+     only if that's the rounded letter, when the gap has one. not from
+     inside the tunnel either: he doesn't stop there */
+  function dropSide(g: Gap): { edge: Surf; fromLeft: boolean } | null {
+    const fromLeft = me.x <= g.x;
+    const edge = fromLeft ? g.left : g.right;
+    const other = fromLeft ? g.right : g.left;
+    if (inTunnel(edge)) return null;
+    if (!ROUND.includes(edge.ch) && ROUND.includes(other.ch)) return null;
+    return { edge, fromLeft };
+  }
+
+  function goDrop(side: { edge: Surf; fromLeft: boolean }) {
+    const { edge, fromLeft } = side;
+    const ex = fromLeft ? edge.x2 - inset(edge) : edge.x1 + inset(edge);
+    walkTo(edge.idx, ex, () => {
+      st = { kind: "ledge", t: 0, phase: "peek", origin: edge, dir: fromLeft ? 1 : -1, x0: me.x };
+    });
+  }
+
+  /* ── getting back up ─────────────────────────
+     once he's down on the rotating word there's no jumping back up.
+     the only way is to shin up an i beside one of the word gaps, and
+     he can only reach it when the word swapping out launches him. */
+  function climbSpots(): Spot[] {
+    const out: Spot[] = [];
+    for (const row of rows) {
+      if (row.kind !== "static") continue;
+      for (let k = 0; k < row.s.length - 1; k++) {
+        const left = row.s[k], right = row.s[k + 1];
+        if (!right.wordStart) continue;
+        if (left.ch === "i") out.push({ i: left, x: center(left) });
+        else if (right.ch === "i") out.push({ i: right, x: center(right) });
+      }
+    }
+    return out;
+  }
+
+  /* hurry (running, not strolling) to the letter under the nearest
+     climbing spot. false if there's no spot at all */
+  function goClimb(): boolean {
+    const spots = climbSpots();
+    const row = rows[me.row];
+    if (!spots.length || !row) return false;
+    const sp = spots.sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+    /* on phones the word wraps: get onto its top row first */
+    const top = rows.find((r) => r.kind === "rot");
+    if (top && top !== row && top.s.length) {
+      const s = top.s.slice().sort((a, b) => hdist(a, sp.x) - hdist(b, sp.x))[0];
+      hopTo(s, clamp(sp.x, s.x1 + pad(s), s.x2 - pad(s)), () => { if (!goClimb()) idle(); });
+      return true;
+    }
+    const s = row.s.slice().sort((a, b) => hdist(a, sp.x) - hdist(b, sp.x))[0];
+    walkTo(s.idx, clamp(sp.x, s.x1 + pad(s), s.x2 - pad(s)), () => eager(sp), sp);
+    return true;
+  }
+
+  function eager(sp: Spot) {
+    st = { kind: "eager", t: 0, dur: rand(0.2, 0.4), phase: "psych", spot: sp, gy: me.y, h: 0, tries: 0 };
+  }
+
+  /* the word swapping out flings him up to the stem: a plain jump */
+  function boost(sp: Spot) {
+    const hy = sp.i.base + H * 0.2; // hip height where he catches the stem (legs dangling)
+    const catchAt: Surf = { ...sp.i, y: hy + H * 0.44 };
+    jumpNow(catchAt, sp.x, () => {}, {
+      leap: Math.abs(sp.x - me.x) > H * 1.5,
+      arrive: () => {
+        me.x = sp.x;
+        st = { kind: "climb", spot: sp, hy, ph: 0, phase: "climb", t: 0 };
+      },
+    });
+  }
+
+  function decide() {
+    const cur = here();
+    if (!cur) return respawn();
+    const row = rows[me.row];
+    if (row.kind === "rot" && goClimb()) return;
+
+    /* stopped inside the tunnel (a resize, say): carry on through, the
+       way he was going */
+    const tn = tunnel(row);
+    if (tn && inTunnel(cur)) {
+      const dir = clock < noReturn.until && noReturn.dir ? noReturn.dir : me.face;
+      const out = row.s[dir > 0 ? tn[1] + 1 : tn[0] - 1] ?? row.s[dir > 0 ? tn[0] - 1 : tn[1] + 1];
+      if (out) return walkTo(out.idx, center(out), () => idle());
+    }
+    /* anywhere he may end up: open letters, and not back the way he
+       just came through the tunnel */
+    const ok = (q: Surf) => !inTunnel(q) && !blocked(q) && !inRunZone(q) && !backIntoTunnel(row, me.idx, q.idx);
+
+    /* now and then, showing off. push-ups only on the z, and rare; a
+       little dance on any letter of line 1 outside the tunnel, a bit more
+       often. each has its own cooldown */
+    if (row.kind === "static") {
+      const fine = (q?: Surf): q is Surf => !!q && !inTunnel(q) && !blocked(q) && !backIntoTunnel(row, me.idx, q.idx) && ceilAt(center(q)) === -Infinity;
+      /* arriving (maybe straight out of a leap), he stands a
+         moment first: a routine never starts mid-momentum */
+      const settleThen = (go: () => void) => () => { st = { kind: "idle", t: 0, dur: 0.7, variant: "stand", flipAt: 2, next: go }; };
+      const z = row.s.find((q) => q.ch === "z");
+      if (clock > nextShowAt && fine(z) && Math.random() < 0.12) {
+        nextShowAt = clock + rand(25, 40);
+        return walkTo(z.idx, center(z), settleThen(() => { st = { kind: "pushup", t: 0 }; }));
+      }
+      if (clock > nextDanceAt && Math.random() < 0.2) {
+        /* somewhere close by, if there's anywhere */
+        const spots = row.s.filter((q) => fine(q));
+        const near = spots.filter((q) => Math.abs(q.idx - me.idx) <= 4);
+        const pool = near.length ? near : spots;
+        if (pool.length) {
+          const q = pick(pool);
+          nextDanceAt = clock + rand(12, 20);
+          return walkTo(q.idx, center(q), settleThen(() => { st = { kind: "dance", t: 0, steps: buildDance(), base: me.face }; }));
+        }
+      }
+    }
+
+    const r = Math.random();
+    if (r < 0.4) {
+      /* stroll a few letters along this line */
+      const near = row.s.filter((q) => q.idx !== me.idx && Math.abs(q.idx - me.idx) <= 5 && ok(q));
+      const any = near.length ? near : row.s.filter((q) => q.idx !== me.idx && ok(q));
+      if (any.length) {
+        const j = pick(any);
+        return walkTo(j.idx, center(j), () => idle());
+      }
+    }
+    const seats = row.kind === "static"
+      /* (a seat may be by a gap: he sets off from it at a walk anyway) */
+      ? seatsOf(row).filter((s) => !inTunnel(s) && !blocked(s) && !backIntoTunnel(row, me.idx, s.idx) && headroom(center(s), s.y) / H - 0.06 >= SIT_H)
+      : [];
+    /* never two sits in a row: he goes somewhere in between */
+    if (r < 0.6 && seats.length && !justSat) {
+      /* he only sits on line 1, on its first or last i */
+      const s = pick(seats);
+      const face = Math.random() < 0.5 ? 1 : -1;
+      const tx = face > 0 ? s.x2 - H * 0.05 : s.x1 + H * 0.05;
+      return walkTo(s.idx, tx, () => {
+        me.face = face;
+        st = { kind: "sit", t: 0, dur: rand(2.5, 5), phase: "down" };
+        justSat = true;
+      });
+    }
+    if (r < 0.84) {
+      if (row.kind === "static") {
+        /* the only way down: through a gap between words */
+        /* no dropping in the first few seconds after he arrives */
+        const drops = (clock - startedAt < DROP_DELAY ? [] : droppableGaps())
+          .map((g) => ({ g, side: dropSide(g) }))
+          .filter((d): d is { g: Gap; side: { edge: Surf; fromLeft: boolean } } => !!d.side && !backIntoTunnel(row, me.idx, d.side.edge.idx));
+        if (drops.length) { const d = pick(drops); return goDrop(d.side); }
+      } else {
+        /* fallback, only if line 1 has no i by a gap to climb: jump up */
+        const others = headlineRows().filter(({ i }) => i !== me.row);
+        if (others.length) {
+          const { r: o } = pick(others);
+          const sorted = o.s.slice().sort((a, b) => Math.abs(center(a) - me.x) - Math.abs(center(b) - me.x));
+          const s = sorted[Math.floor(rand(0, Math.min(3, sorted.length)))];
+          return hopTo(s, center(s), () => idle(undefined, rand(0.5, 1.5)));
+        }
+      }
+    }
+    idle(duckFor(me.x, me.y) > 0 ? "stand" : Math.random() < 0.5 ? "wave" : "stretch", rand(1.2, 2));
+  }
+
+  /* ── the rotating word ───────────────────────── */
+  function onRotOut() {
+    rotGone = true;
+    /* waiting at the bottom of the climb (or nearly there): the word
+       leaving gives him the lift he needs */
+    const sp = st.kind === "eager" ? st.spot
+      : st.kind === "walk" && st.hurry && Math.abs(me.x - st.hurry.x) < H * 2.5 ? st.hurry
+      : st.kind === "stride" && st.resume.hurry && Math.abs(me.x - st.resume.hurry.x) < H * 2.5 ? st.resume.hurry
+      : null;
+    if (sp) return boost(sp);
+    const onRot = rows[me.row]?.kind === "rot";
+    const k = st.kind;
+    const hopToRot = (st.kind === "prehop" || st.kind === "hop") && rows[st.hop.dest.row]?.kind === "rot";
+    const fallToRot = st.kind === "fall" && !!st.target && rows[st.target.row]?.kind === "rot";
+    /* anything standing on, heading for, or falling onto the word is
+       left hanging in mid-air until the next word arrives */
+    if ((onRot && (k === "idle" || k === "walk" || k === "stride" || k === "sit" || k === "land" || k === "airwalk")) || hopToRot || fallToRot) {
+      st = { kind: "hover", t: 0 };
+    }
+  }
+
+  /* the new word has arrived: land on it if it's under him, otherwise
+     run through the air to its nearest letter. never fall past it */
+  function resolveHover() {
+    const rotS = rows.filter((r) => r.kind === "rot").flatMap((r) => r.s);
+    const under = rotS
+      .filter((s) => me.x >= s.x1 - H * 0.05 && me.x <= s.x2 + H * 0.05 && Math.abs(s.y - me.y) < H * 0.8)
+      .sort((a, b) => Math.abs(a.y - me.y) - Math.abs(b.y - me.y))[0];
+    if (under) {
+      if (under.y <= me.y) land(under, 0); // a taller letter popped up under him
+      else fallFrom(0, under);
+      return;
+    }
+    const sameRow = rotS.filter((s) => Math.abs(s.y - me.y) < H * 1.2);
+    const pool = sameRow.length ? sameRow : rotS;
+    const s = pool.slice().sort((a, b) => hdist(a, me.x) - hdist(b, me.x))[0];
+    if (!s) return respawn();
+    st = { kind: "airwalk", tx: clamp(me.x, s.x1 + pad(s), s.x2 - pad(s)), target: s };
+  }
+
+  function onRotIn() {
+    rotGone = false;
+    lastIn = clock;
+    measure();
+    if (st.kind === "hover") {
+      resolveHover();
+    } else if (st.kind !== "fall" && st.kind !== "hop" && st.kind !== "prehop" && st.kind !== "ledge" && st.kind !== "climb") {
+      const s = rows[me.row]?.s[me.idx];
+      if (s) me.y = s.y;
+    }
+  }
+
+  /* ── per-frame update ────────────────────────── */
+  function update(dt: number) {
+    switch (st.kind) {
+      case "off":
+        return;
+
+      case "idle": {
+        st.t += dt;
+        if (st.t > st.dur * st.flipAt && st.flipAt < 1) { me.face *= -1; st.flipAt = 2; }
+        if (st.t >= st.dur) (st.next ?? decide)();
+        return;
+      }
+
+      case "sit": {
+        st.t += dt;
+        if (st.phase === "down" && st.t >= SIT_PAUSE + SIT_LOWER) { st.phase = "sat"; st.t = 0; }
+        else if (st.phase === "sat" && st.t >= st.dur) { st.phase = "up"; st.t = 0; }
+        else if (st.phase === "up" && st.t >= SIT_RISE) idle(undefined, rand(0.6, 1.4));
+        return;
+      }
+
+      case "walk": {
+        const row = rows[me.row];
+        const cur = row?.s[me.idx];
+        if (!cur) return respawn();
+        /* is a word gap coming up in the direction he's walking? if
+           so, the last stretch before it is a sprint */
+        const dirAhead = Math.sign(st.targetIdx - me.idx);
+        const ahead = dirAhead !== 0 ? row.s[me.idx + dirAhead] : undefined;
+        const gapAhead = !!ahead && (dirAhead > 0 ? ahead.wordStart : cur.wordStart);
+        const edgeAhead = dirAhead > 0 ? cur.x2 - inset(cur) : cur.x1 + inset(cur);
+        running = !!st.hurry || (gapAhead && Math.abs(edgeAhead - me.x) < H * RUNUP);
+        const speed = H * (st.hurry ? 2.4 : running ? 2.8 : 1.5);
+        const stride = H * (running ? 0.9 : 0.62);
+        const step = speed * dt;
+
+        if (me.idx === st.targetIdx || row.s.length === 1) {
+          const d = st.targetX - me.x;
+          if (Math.abs(d) <= step) { me.x = st.targetX; return st.then(); }
+          me.face = Math.sign(d);
+          me.x += me.face * step;
+          walkPhase += (step / (H * 0.62)) * TAU;
+          return;
+        }
+
+        const dir = Math.sign(st.targetIdx - me.idx);
+        me.face = dir;
+        /* in the tunnel even a small step in height is a crouched hop:
+           he's too bent over to just walk it */
+        const stepH = (q: Surf) => H * (cramped(cur) || cramped(q) ? 0.03 : 0.09);
+        /* walk only as far as the solid footing goes (short of a curved
+           edge), then jump, stride or step from there */
+        const edge = dir > 0 ? cur.x2 - inset(cur) : cur.x1 + inset(cur);
+        if ((edge - me.x) * dir > 0) {
+          me.x += dir * Math.min(step, Math.abs(edge - me.x));
+          walkPhase += (step / stride) * TAU;
+          return;
+        }
+
+        const nxt = row.s[me.idx + dir];
+        if (blocked(nxt)) { running = false; return idle(); }
+        /* only jump when he has to: a word gap, or a letter of a different
+           height. a small space between same-height letters in a word is
+           just walked across */
+        if (!gapAhead && Math.abs(nxt.y - cur.y) < stepH(nxt)) {
+          /* no solid top for a stretch (curved letter edges): one long
+             stride from footing to footing instead of floating across */
+          const xb = dir > 0 ? nxt.x1 + inset(nxt) : nxt.x2 - inset(nxt);
+          const span = (xb - me.x) * dir;
+          if (span > H * 0.22) {
+            /* the trailing foot lands a little further on, if the next
+               letter's footing is wide enough for it */
+            const far = dir > 0 ? nxt.x2 - inset(nxt) : nxt.x1 + inset(nxt);
+            let xc = xb + dir * Math.min(H * 0.14, Math.max(0, (far - xb) * dir));
+            if (nxt.idx === st.targetIdx && (xc - st.targetX) * dir > 0) xc = (st.targetX - xb) * dir > 0 ? st.targetX : xb;
+            const T = clamp(0.22 + span / (H * 2.5), 0.26, 0.42) * (running ? 0.75 : 1);
+            /* the foot further forward is the take-off foot; it's planted
+               on this letter. the other swings across */
+            const sw: 0 | 1 = (feet[1].x - feet[0].x) * dir > 0 ? 0 : 1;
+            const lip = dir > 0 ? cur.x2 - pad(cur) : cur.x1 + pad(cur); // not out on the curve
+            const p0 = { x: (feet[1 - sw].x - lip) * dir > 0 ? lip : feet[1 - sw].x, y: cur.y }, s0 = { ...feet[sw] };
+            /* walking resumes with the take-off foot (landing last, in
+               front) as the forward leg: near forward is phase π/2, far
+               forward is 3π/2. arms swing on through to there */
+            const want = sw === 0 ? Math.PI / 2 : Math.PI * 1.5;
+            const ph1 = walkPhase + (((want - walkPhase) % TAU) + TAU) % TAU;
+            st = { kind: "stride", t: 0, T, xa: me.x, xb, xc, y0: cur.y, y1: nxt.y, dest: nxt, resume: st, sw, s0, p0, ph0: walkPhase, ph1 };
+            return;
+          }
+          stand(nxt);
+          me.x += dir * step;
+          walkPhase += (step / (H * 0.62)) * TAU;
+        } else {
+          /* a taller letter, a drop, or the gap between words: hop it */
+          const { targetIdx, targetX, then, hurry } = st;
+          let lx = dir > 0 ? nxt.x1 + inset(nxt) : nxt.x2 - inset(nxt);
+          /* landing on the letter he's heading for: not beyond the spot,
+             or he'd have to turn round and step back */
+          if (nxt.idx === targetIdx && (lx - targetX) * dir > 0) lx = targetX;
+          running = false;
+          /* within a word on line 1, height changes are climbed, not
+             jumped: down to a shorter letter on his hands, up to a
+             taller one with a crouched hop. (the word gaps keep their
+             leaps; the rotating word keeps plain hops) */
+          const line1 = row.kind === "static" && !gapAhead;
+          if (line1 && nxt.y > cur.y) {
+            return startStepDown(cur, nxt, lx, () => walkTo(targetIdx, targetX, then, hurry));
+          }
+          hopTo(nxt, lx, () => walkTo(targetIdx, targetX, then, hurry), { leap: gapAhead, crouch: line1 });
+        }
+        return;
+      }
+
+      case "prehop": {
+        st.t += dt;
+        if (st.t >= (st.hop.leap ? 0.2 : st.hop.low ? 0.16 : 0.1)) st = { kind: "hop", t: 0, hop: st.hop };
+        return;
+      }
+
+      case "hop": {
+        st.t += dt;
+        const { x0, y0, x1, y1, T, h, dest, then } = st.hop;
+        const s = Math.min(1, st.t / T);
+        me.x = lerp(x0, x1, s);
+        /* under the ceiling there's no room to arc, so the height change
+           itself is gravity-shaped: stepping down starts level and drops
+           faster and faster; stepping up rises fast and settles */
+        const dy = y1 - y0;
+        const base = !st.hop.low ? lerp(y0, y1, s) : dy > 0 ? y0 + dy * s * s : y0 + dy * (1 - (1 - s) * (1 - s));
+        me.y = base - h * 4 * s * (1 - s);
+        if (s >= 1) {
+          if (st.hop.arrive) return st.hop.arrive();
+          if (!usable(rows[dest.row])) { st = { kind: "hover", t: 0 }; return; }
+          stand(dest);
+          me.x = x1;
+          /* the long jump onto the i at either end of "specialize": too
+             much speed for a letter that narrow. he skids to its far edge,
+             windmills, and steps back */
+          if (st.hop.leap && !st.hop.shrink && dest.ch === "i" && rows[dest.row]?.kind === "static") {
+            const dir = Math.sign(x1 - x0) || me.face;
+            const xe = dir > 0 ? dest.x2 - H * 0.03 : dest.x1 + H * 0.03;
+            if ((xe - x1) * dir > 0) { st = { kind: "skid", t: 0, x0: x1, xe, dir, then }; return; }
+          }
+          /* jumping down from higher up, he lands into a crouch to soak
+             it up: deeper and longer the further he dropped. a leap
+             across a word gap always gets some */
+          const fell = Math.max(0, dy) / H;
+          if (st.hop.leap || (st.hop.low && fell > 0.2) || fell > 0.3) {
+            const depth = clamp((st.hop.leap ? 0.45 : 0.3) + fell * 0.7, 0.35, 1);
+            st = { kind: "land", t: 0, dur: 0.25 + depth * 0.4, big: true, then, depth };
+          } else {
+            st = { kind: "land", t: 0, dur: 0.12, big: false, then };
+          }
+        }
+        return;
+      }
+
+      case "eager": {
+        /* little jumps at the stem, all short. only a word swap gets
+           him up (see onRotOut) */
+        st.t += dt;
+        const g = here();
+        if (g) st.gy = g.y;
+        const mid = (st.spot.i.x1 + st.spot.i.x2) / 2;
+        me.face = Math.sign(mid - me.x) || me.face;
+        if (st.phase === "jump") {
+          const s = Math.min(1, st.t / 0.5);
+          me.y = st.gy - st.h * 4 * s * (1 - s);
+          if (s >= 1) { me.y = st.gy; st.phase = "miss"; st.t = 0; st.dur = rand(0.3, 0.45); }
+          return;
+        }
+        me.y = st.gy;
+        if (st.t < st.dur) return;
+        if (st.phase === "miss") { st.phase = "psych"; st.t = 0; st.dur = rand(0.25, 0.45); return; }
+        /* safety, if no word swap ever comes: up he goes anyway */
+        if (st.tries >= 6) return boost(st.spot);
+        st.phase = "jump"; st.t = 0; st.tries++; st.h = H * rand(0.45, 0.7);
+        return;
+      }
+
+      case "climb": {
+        const sp = st.spot;
+        me.x = sp.x;
+        if (st.phase === "climb") {
+          /* hard going: a heave as the arms pull, then a near-stop while
+             the legs bunch up for the next one */
+          st.ph += dt * 5;
+          st.hy -= H * 1.1 * (0.15 + 0.85 * Math.max(0, Math.sin(st.ph))) * dt;
+          /* hands at the top: from here it's a muscle-up */
+          if (st.hy <= sp.i.y + MU_HANG * H) { st.phase = "muscle"; st.t = 0; }
+          return;
+        }
+        st.t += dt;
+        st.hy = muscleHip(st.t, sp.i.y);
+        if (st.t >= MU[3]) {
+          /* knee over, stands up on the dot */
+          stand(sp.i);
+          me.x = sp.x;
+          st = { kind: "land", t: 0, dur: 0.15, big: false, then: () => { st = { kind: "phew", t: 0, dropped: false }; } };
+        }
+        return;
+      }
+
+      case "intro": {
+        st.t += dt; // waving, until the page says go
+        return;
+      }
+
+      case "pushup": {
+        st.t += dt;
+        if (st.t >= PU_T) idle("stand", rand(0.6, 1));
+        return;
+      }
+
+      case "dance": {
+        st.t += dt;
+        const at = danceAt(st.steps, st.t);
+        if (!at) { me.face = st.base; idle("stand", rand(0.5, 1)); return; }
+        /* a spin turns him round on every beat */
+        me.face = at.step.m === "spin" && Math.floor(at.lt / BEAT) % 2 === 0 ? -st.base : st.base;
+        return;
+      }
+
+      case "skid": {
+        /* overshoots the landing, brakes to the far edge, teeters, and
+           steps back from it */
+        st.t += dt;
+        me.x = skidPlan(st).hip.x;
+        me.face = st.dir;
+        /* then a beat to collect himself before whatever's next (sitting
+           straight from a wobble looks like a glitch) */
+        if (st.t >= SKID.re + SKID_SETTLE) st.then();
+        return;
+      }
+
+      case "phew": {
+        st.t += dt;
+        if (!st.dropped && st.t > 0.45) { st.dropped = true; dropReq = true; }
+        if (st.t >= 2.2) idle("stand", rand(0.5, 1));
+        return;
+      }
+
+      case "land": {
+        st.t += dt;
+        if (st.t >= st.dur) st.then();
+        return;
+      }
+
+      case "hover": {
+        st.t += dt;
+        if (st.t > 2.5 && !rotGone) resolveHover(); // safety: never hang forever
+        return;
+      }
+
+      case "stride": {
+        st.t += dt;
+        const p = stridePlan(st);
+        me.x = p.hip.x;
+        me.face = p.f;
+        walkPhase = lerp(st.ph0, st.ph1, p.u); // arms swing on through
+        if (p.u >= 1) {
+          stand(st.dest);
+          me.x = p.hip.x;
+          st = st.resume;
+        }
+        return;
+      }
+
+      case "stepdown": {
+        st.t += dt;
+        const p = stepPlan(st);
+        me.x = p.hip.x;
+        me.face = p.f;
+        if (p.u >= 1) {
+          stand(st.dest);
+          me.x = st.x1;
+          st.then();
+        }
+        return;
+      }
+
+      case "airwalk": {
+        /* scrambling sideways through the air to the new word */
+        const d = st.tx - me.x;
+        const step = H * 3.2 * dt;
+        if (Math.abs(d) <= step) {
+          me.x = st.tx;
+          const s = st.target;
+          if (s.y <= me.y) land(s, 0);
+          else fallFrom(0, s);
+          return;
+        }
+        me.face = Math.sign(d);
+        me.x += me.face * step;
+        return;
+      }
+
+      case "ledge": {
+        st.t += dt;
+        const o = st.origin;
+        const offX = st.dir > 0 ? o.x2 + H * 0.06 : o.x1 - H * 0.06;
+        if (st.phase === "peek") {
+          me.face = st.dir;
+          const below = rotBelow(offX, o.y);
+          /* the word below swaps every 2.6s and is gone ~1.7s after it
+             lands. only go in the first moments of a fresh one that
+             actually reaches under the gap, so it's still there when he
+             lands (slip + fall is ~0.85s). never go on a stale word: it
+             leaves mid-fall and strands him in the air beside the letter */
+          const fresh = !rotGone && clock - lastIn < 0.5;
+          if (below && st.t > 0.3 && fresh) { st.phase = "slip"; st.t = 0; st.x0 = me.x; return; }
+          if (st.t > 8) idle(); // no word reached under it: give up for now
+          return;
+        }
+        /* a beat of "whoa" in place, then sliding down the curve, faster */
+        const SLIP = 0.42;
+        const u = ease((st.t - 0.15) / (SLIP - 0.15));
+        me.x = lerp(st.x0, offX, u);
+        me.y = o.y + H * 0.4 * u * u;
+        if (st.t >= SLIP) {
+          /* the fall holds his hip higher above me.y than the slide did:
+             shift the reference so the hip doesn't jump */
+          me.y += H * 0.32;
+          fallFrom(H * 2, rotBelow(me.x, o.y) ?? undefined, true);
+        }
+        return;
+      }
+
+      case "fall": {
+        const prevY = me.y;
+        st.vy += G() * dt;
+        me.x += st.vx * dt;
+        me.y += st.vy * dt;
+        if (Math.abs(st.vx) > 1) me.face = Math.sign(st.vx);
+        const crossed = allSurfs()
+          .filter((s) => prevY <= s.y && me.y >= s.y && me.x >= s.x1 - 2 && me.x <= s.x2 + 2)
+          .sort((a, b) => a.y - b.y)[0];
+        /* an "oops" drop always ends in a crash landing and a daze */
+        if (crossed) return land(crossed, st.vy, undefined, st.oops);
+        if (layer && me.y > layer.offsetHeight + H * 6) respawn();
+        return;
+      }
+    }
+  }
+
+  /* on his feet under the ceiling, whatever he's doing is bent toward
+     the duck pose, by as much as the headroom needs */
+  function targetPose(): Pose {
+    const base = basePose();
+    const grounded = st.kind === "walk" || st.kind === "stride" || (st.kind === "stepdown" && st.t / st.T >= 0.8) || st.kind === "idle" || st.kind === "land" || st.kind === "prehop" || st.kind === "phew" || (st.kind === "ledge" && st.phase === "peek");
+    return grounded && duckNow > 0.01 ? blend(base, P.duck(), duckNow) : base;
+  }
+
+  function basePose(): Pose {
+    switch (st.kind) {
+      case "walk": return running ? P.run(walkPhase) : P.walk(walkPhase);
+      case "prehop": return st.hop.leap ? P.windup() : P.crouch();
+      case "hop": {
+        const s = st.t / st.hop.T;
+        if (st.hop.low) return P.airLow();
+        return st.hop.leap ? P.leap(s) : P.air();
+      }
+      case "land": {
+        if (st.depth === undefined) return P.crouch(st.big);
+        /* sink into it fast, then rise back up steadily */
+        const u = st.t / st.dur;
+        const amt = st.depth * (u < 0.3 ? 1 : 1 - ease((u - 0.3) / 0.7));
+        return blend(P.stand(clock), P.absorb(), amt);
+      }
+      case "sit": {
+        /* standing → crouch → seated (and back), blended by progress */
+        const u = sitProgress();
+        if (u >= 1) return P.sit(clock);
+        return u < 0.5
+          ? blend(P.stand(clock), P.crouch(), ease(u / 0.5))
+          : blend(P.crouch(), P.sit(clock), ease((u - 0.5) / 0.5));
+      }
+      case "hover": return P.hover(clock);
+      case "airwalk": return P.hover(clock);
+      case "stride": return st.resume.hurry || running ? P.run(walkPhase) : P.walk(walkPhase);
+      case "stepdown": {
+        /* back up to walking at the end: ducked in the tunnel, upright
+           out in the open (targetPose bends it toward the duck) */
+        const u = st.t / st.T;
+        return u < 0.8 ? P.lowerDown() : P.walk(walkPhase);
+      }
+      case "ledge": return st.phase === "peek" ? P.peek(clock) : P.slip(st.t);
+      case "fall": return P.fall(clock);
+      case "eager": return st.phase === "jump" ? P.reach() : st.phase === "miss" ? P.miss(clock) : P.eager(clock);
+      case "climb": return st.phase === "climb" ? P.climb(st.ph) : P.muscle(st.t);
+      case "phew": return P.phew(st.t);
+      case "intro": return P.hello(clock);
+      case "pushup": {
+        const pp = pushPlan(st.t);
+        return pp.w < 0.4 ? blend(P.stand(clock), P.crouch(true), pp.w / 0.4) : blend(P.crouch(true), P.plank(pp.hs), (pp.w - 0.4) / 0.6);
+      }
+      case "dance": {
+        const at = danceAt(st.steps, st.t);
+        return at ? P.move(at.step.m, at.lt, at.step.d, clock) : P.stand(clock);
+      }
+      case "skid": {
+        if (st.t < SKID.sk) return P.skid();
+        if (st.t >= SKID.te) return P.stand(clock);
+        const p = skidPlan(st);
+        return P.balance(st.t, p.rock, 1 - p.v);
+      }
+      case "idle": return P[st.variant](clock);
+      default: return P.stand(clock);
+    }
+  }
+
+  /* 0 = standing, 1 = fully seated */
+  function sitProgress(): number {
+    if (st.kind !== "sit") return 0;
+    if (st.phase === "sat") return 1;
+    if (st.phase === "down") return ease((st.t - SIT_PAUSE) / SIT_LOWER);
+    return 1 - ease(st.t / SIT_RISE);
+  }
+
+  function blend(a: Pose, b: Pose, e: number): Pose {
+    const m = (x: number, y: number) => x + (y - x) * e;
+    const mp = (x: Pair, y: Pair): Pair => [m(x[0], y[0]), m(x[1], y[1])];
+    return { lean: m(a.lean, b.lean), head: m(a.head, b.head), th: mp(a.th, b.th), sh: mp(a.sh, b.sh), ua: mp(a.ua, b.ua), fa: mp(a.fa, b.fa) };
+  }
+
+  function smoothPose(target: Pose, k: number) {
+    const a = 1 - Math.exp(-k);
+    const mix = (c: number, t: number) => c + (t - c) * a;
+    const mixP = (c: Pair, t: Pair): Pair => [mix(c[0], t[0]), mix(c[1], t[1])];
+    pose = {
+      lean: mix(pose.lean, target.lean), head: mix(pose.head, target.head),
+      th: mixP(pose.th, target.th), sh: mixP(pose.sh, target.sh),
+      ua: mixP(pose.ua, target.ua), fa: mixP(pose.fa, target.fa),
+    };
+  }
+
+  /* ── drawing (forward kinematics from the hip) ── */
+  function render(dt: number) {
+    if (st.kind === "off") return;
+    /* ease into and out of ducking as the headroom changes under him */
+    const onFeet = st.kind === "walk" || st.kind === "idle" || st.kind === "land" || st.kind === "prehop" || st.kind === "phew" || st.kind === "stepdown" || st.kind === "stride" || (st.kind === "ledge" && st.phase === "peek");
+    const duckT = onFeet ? duckFor(me.x, me.y) : 0;
+    duckNow = lerp(duckNow, duckT, 1 - Math.exp(-dt * 12));
+    /* walking and sitting are already continuous, so follow closely */
+    /* walking, sitting and dancing (punches especially) follow closely */
+    smoothPose(targetPose(), dt * (st.kind === "walk" || st.kind === "sit" || st.kind === "dance" || st.kind === "land" ? 30 : 16));
+
+    if (me.face !== drawFace && turnU >= 1) { turnFrom = drawFace; drawFace = me.face; turnU = 0; }
+    if (turnU < 1) turnU = Math.min(1, turnU + dt / TURN_T);
+    /* mid-turn he's drawn facing the old way, scaled through zero to
+       its mirror image: which is the new way */
+    const turning = turnU < 1;
+    const f = turning ? turnFrom : drawFace;
+    const sx = turning ? Math.cos(Math.PI * turnU) : 1;
+    const Lt = H * 0.23, Ls = H * 0.23, T = H * 0.34, Lu = H * 0.16, Lf = H * 0.16, R = H * 0.1;
+    const limb = (o: { x: number; y: number }, a: number, L: number) => ({ x: o.x + Math.sin(a) * L * f, y: o.y + Math.cos(a) * L });
+
+    /* where's the hip? seated: on the surface. otherwise: high enough
+       that the lowest foot touches me.y */
+    let tx = me.x, ty: number;
+    /* mid-leap or falling, his flailing feet aren't a stable
+       anchor, so the hip is held steady above the path instead */
+    /* (a low hop under the ceiling keeps its feet as the anchor: the
+       arc is planned for the feet, and a raised hip would hit the line) */
+    const looseFeet = (st.kind === "hop" && !st.hop.low && st.hop.leap) || st.kind === "fall";
+    const footY = (i: 0 | 1) => Math.cos(pose.th[i]) * Lt + Math.cos(pose.sh[i]) * Ls;
+    if (st.kind === "ledge" && st.phase === "slip") {
+      /* feet out from under him: the hip drops to the letter top */
+      ty = me.y - H * (0.42 - 0.3 * ease(st.t / 0.15));
+    } else if (st.kind === "pushup") {
+      /* from standing height down to the plank's, with a tremble when
+         he's straining */
+      const pp = pushPlan(st.t);
+      const standY = me.y - Math.max(footY(0), footY(1));
+      ty = lerp(standY, me.y - (pp.hs / 0.77) * 0.46 * H, ease(pp.w));
+      if (pp.strain) tx = me.x + Math.sin(clock * 40) * H * 0.01;
+    } else if (st.kind === "climb") {
+      /* hanging off the stem: the climb sets the hip directly. a
+         strained wobble through the pull and press */
+      const strain = st.phase === "muscle" && st.t > MU[0] && st.t < MU[2];
+      tx = st.spot.x + (strain ? Math.sin(clock * 40) * H * 0.012 : 0);
+      ty = st.hy;
+    } else if (st.kind === "sit") {
+      const standY = me.y - Math.max(footY(0), footY(1));
+      const v = ease((sitProgress() - 0.4) / 0.6);
+      ty = lerp(standY, me.y - H * 0.015, v);
+    } else if (looseFeet) {
+      /* tucked or flailing, his feet aren't a stable anchor:
+         hold the hip a standing leg-length above the jump's path */
+      ty = me.y - H * 0.44;
+    } else {
+      ty = me.y - Math.max(footY(0), footY(1));
+    }
+    const airborne = st.kind === "hop" || st.kind === "fall" || st.kind === "hover" || st.kind === "prehop" || st.kind === "airwalk";
+    /* x is exact so his feet never slide; y eases, so stepping onto a
+       slightly taller letter or standing up from sitting isn't a pop */
+    const k = looseFeet ? 1 - Math.exp(-dt * 30) : airborne ? 1 : 1 - Math.exp(-dt * 25);
+    hip = { x: tx, y: lerp(hip.y, ty, k) };
+    /* stepping down: hip and feet follow the plan exactly, and the legs
+       are solved to reach the feet */
+    if (st.kind === "skid" && st.t < SKID.re) {
+      const p = skidPlan(st);
+      hip = { x: p.hip.x, y: lerp(hip.y, p.hip.y, 1 - Math.exp(-dt * 30)) };
+      const [t0, s0] = ik(hip, p.feet[0], f, Lt, 1);
+      const [t1, s1] = ik(hip, p.feet[1], f, Lt, 1);
+      pose.th = [t0, t1];
+      pose.sh = [s0, s1];
+    }
+    if (st.kind === "stride") {
+      const p = stridePlan(st);
+      hip = { x: p.hip.x, y: lerp(hip.y, p.hip.y, 1 - Math.exp(-dt * 30)) };
+      const [t0, s0] = ik(hip, p.feet[0], f, Lt, 1);
+      const [t1, s1] = ik(hip, p.feet[1], f, Lt, 1);
+      pose.th = [t0, t1];
+      pose.sh = [s0, s1];
+    }
+    if (st.kind === "stepdown") {
+      const p = stepPlan(st);
+      hip = { ...p.hip };
+      const [tb, sb] = ik(hip, p.back, f, Lt, 1);
+      const [tf2, sf] = ik(hip, p.front, f, Lt, 1);
+      pose.th = [tb, tf2];
+      pose.sh = [sb, sf];
+    }
+
+    const neck = { x: hip.x + Math.sin(pose.lean) * T * f, y: hip.y - Math.cos(pose.lean) * T };
+    const sh = { x: lerp(neck.x, hip.x, 0.08), y: lerp(neck.y, hip.y, 0.08) };
+    /* push-ups: hands flat on the letter under his shoulders */
+    if (st.kind === "pushup") {
+      const pp = pushPlan(st.t);
+      const w = clamp((pp.w - 0.4) / 0.6, 0, 1);
+      if (w > 0) {
+        const [un, fn] = ik(sh, { x: sh.x + f * H * 0.03, y: me.y }, f, Lu, -1);
+        const [uf, ff] = ik(sh, { x: sh.x - f * H * 0.01, y: me.y }, f, Lu, -1);
+        pose.ua = [lerp(pose.ua[0], uf, w), lerp(pose.ua[1], un, w)];
+        pose.fa = [lerp(pose.fa[0], ff, w), lerp(pose.fa[1], fn, w)];
+      }
+    }
+    /* stepping down: the arms reach for the ledge, by as much as the
+       hands are gripping */
+    if (st.kind === "stepdown") {
+      const p = stepPlan(st);
+      if (p.grip > 0) {
+        const [un, fn] = ik(sh, p.hands.near, f, Lu, -1);
+        const [uf, ff] = ik(sh, p.hands.far, f, Lu, -1);
+        pose.ua = [lerp(pose.ua[0], uf, p.grip), lerp(pose.ua[1], un, p.grip)];
+        pose.fa = [lerp(pose.fa[0], ff, p.grip), lerp(pose.fa[1], fn, p.grip)];
+      }
+    }
+    /* his face: there while he's facing you, gone in the first moment
+       of the leap as he turns side-on. facing you, his head is drawn
+       bigger, cartoon-style */
+    const faceA = st.kind === "intro" ? 1
+      : st.kind === "hop" && st.hop.shrink ? 1 - clamp(st.t / 0.22, 0, 1)
+      : 0;
+    const Rh = R * (1 + 0.5 * faceA);
+    const ha = pose.lean + pose.head;
+    const head = { x: neck.x + Math.sin(ha) * Rh * 1.1 * f, y: neck.y - Math.cos(ha) * Rh * 1.1 };
+
+    const pts = (i: 0 | 1) => {
+      const knee = limb(hip, pose.th[i], Lt);
+      const foot = limb(knee, pose.sh[i], Ls);
+      const elbow = limb(sh, pose.ua[i], Lu);
+      const hand = limb(elbow, pose.fa[i], Lf);
+      return { knee, foot, elbow, hand };
+    };
+    const far = pts(0), near = pts(1);
+    feet = [far.foot, near.foot];
+
+    /* tumbles, slips and rolls rotate the whole body about its middle,
+       and ease back upright afterwards */
+    let spinT = 0;
+    if (st.kind === "fall") {
+      /* tumbling: tips over the way he's drifting and wobbles. an
+         "oops" drop tumbles harder */
+      const amt = st.oops ? 1 : 0.5;
+      spinT = (-0.45 + 0.35 * Math.sin(clock * 9)) * f * amt;
+    }
+    if (st.kind === "ledge" && st.phase === "slip") spinT = -0.35 * f * ease(st.t / 0.42);
+    spin = Math.atan2(Math.sin(spin), Math.cos(spin)); // nearest upright
+    spin = lerp(spin, spinT, 1 - Math.exp(-dt * 12));
+
+    const cx = (hip.x + sh.x) / 2, cy = (hip.y + sh.y) / 2;
+    const cs = Math.cos(spin), sn = Math.sin(spin);
+    let oy = 0;
+    /* drawn bigger in the intro, shrinking through the jump into the
+       page: scaled about his feet, so he still stands where he stands */
+    const bodyK = st.kind === "intro" ? introK
+      : st.kind === "hop" && st.hop.shrink ? lerp(st.hop.shrink, 1, ease(st.t / st.hop.T))
+      : 1;
+    const tf = (q: { x: number; y: number }) => {
+      const dx = q.x - cx, dy = q.y - cy;
+      const x = cx + (dx * cs - dy * sn) * sx, y = cy + dx * sn + dy * cs + oy;
+      return bodyK === 1 ? { x, y } : { x: me.x + (x - me.x) * bodyK, y: me.y + (y - me.y) * bodyK };
+    };
+    /* the ceiling is solid: whatever pose, jump or flip he is in, no
+       part of him is ever drawn into the line above. if something would
+       poke through, the whole figure is pushed down below it */
+    const sw = Math.max(1.6, H * 0.05) / 2 + 1;
+    const parts: [{ x: number; y: number }, number][] = [
+      [head, R], [neck, 0], [hip, 0],
+      ...[far, near].flatMap((l) => [l.knee, l.foot, l.elbow, l.hand].map((q): [{ x: number; y: number }, number] => [q, 0])),
+    ];
+    let push = 0;
+    for (const [q, r] of bodyK === 1 ? parts : []) {
+      const t = tf(q); // oy is still 0 here
+      const c = ceilAt(t.x);
+      if (c !== -Infinity) push = Math.max(push, c + sw - (t.y - r));
+    }
+    oy = push;
+    const p = (q: { x: number; y: number }) => { const r = tf(q); return `${r.x.toFixed(1)} ${r.y.toFixed(1)}`; };
+
+    /* facing you, little feet turned out */
+    const toe = (q: { x: number; y: number }, d: number) => faceA > 0 ? `L${p({ x: q.x + d * f * H * 0.08 * faceA, y: q.y })}` : "";
+    svgFar.setAttribute("d", `M${p(hip)}L${p(far.knee)}L${p(far.foot)}${toe(far.foot, -1)}M${p(sh)}L${p(far.elbow)}L${p(far.hand)}`);
+    svgNear.setAttribute("d", `M${p(hip)}L${p(neck)}M${p(hip)}L${p(near.knee)}L${p(near.foot)}${toe(near.foot, 1)}M${p(sh)}L${p(near.elbow)}L${p(near.hand)}`);
+    const hd = tf(head);
+    svgHead.setAttribute("cx", hd.x.toFixed(1));
+    svgHead.setAttribute("cy", hd.y.toFixed(1));
+    svgHead.setAttribute("r", (Rh * bodyK).toFixed(1));
+    /* drawn bigger (the intro), the line thickens with him, but only
+       partway: fully in step it'd turn into a marker drawing */
+    const lineW = Math.max(1.6, H * 0.05) * (1 + (bodyK - 1) * 0.4);
+    const strokeW = String(lineW);
+    if (svgNear.getAttribute("stroke-width") !== strokeW) [svgFar, svgNear, svgHead].forEach((el) => el.setAttribute("stroke-width", strokeW));
+    /* the face is drawn in head units, so its line weight is divided
+       back out. as he turns for the leap it slides the way he's going */
+    svgFace.setAttribute("opacity", faceA.toFixed(2));
+    if (faceA > 0) {
+      const look = (1 - faceA) * 0.35 * me.face;
+      const deg = (ha * f * 180) / Math.PI, hs = Rh * bodyK;
+      svgFace.setAttribute("transform", `translate(${hd.x.toFixed(1)} ${hd.y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${hs.toFixed(2)}) translate(${look.toFixed(2)} 0)`);
+      svgFace.setAttribute("stroke-width", ((lineW * 0.85) / hs).toFixed(3));
+      /* a blink now and then */
+      const bt = clock % 4.1;
+      const open = bt < 0.14 ? Math.abs(Math.cos((bt / 0.14) * Math.PI)) * 0.85 + 0.15 : 1;
+      svgEyes.forEach((e) => e.setAttribute("ry", (0.11 * open).toFixed(3)));
+    }
+    /* seen from behind on the climb, or from the front in the intro,
+       neither side is further away */
+    svgFar.classList.toggle("sm-flat", st.kind === "climb" || faceA > 0.5);
+
+    /* sweat drop: flicked off the back of his head, arcs and fades */
+    if (dropReq) {
+      dropReq = false;
+      drop = { x: hd.x - f * R * 0.9, y: hd.y - R * 0.5, vx: -f * H * 1.4, vy: -H * 2.2, life: 0.75 };
+    }
+    if (drop) {
+      drop.vy += G() * 0.5 * dt;
+      drop.x += drop.vx * dt;
+      drop.y += drop.vy * dt;
+      drop.life -= dt;
+      if (drop.life <= 0) drop = null;
+    }
+    svgFx.setAttribute("opacity", drop ? clamp((drop.life / 0.75) * 1.5, 0, 1).toFixed(2) : "0");
+    if (drop) {
+      svgFx.setAttribute("cx", drop.x.toFixed(1));
+      svgFx.setAttribute("cy", drop.y.toFixed(1));
+      svgFx.setAttribute("r", (R * 0.32).toFixed(1));
+    }
+
+    /* "phew." beside his head, once the brow wipe is done */
+    /* what he says: "phew." (relief) once he's climbed up; a strain
+       grunt grinding out the last push-up, building from "hngh" to
+       "hnnngh!" at the stall, shaking with him */
+    let sayO = 0, say = "", sx2 = 0, sy2 = 0;
+    if (st.kind === "phew") {
+      say = "phew.";
+      sayO = Math.min(clamp((st.t - 0.85) / 0.25, 0, 1), clamp((2.2 - st.t) / 0.3, 0, 1));
+      sx2 = hd.x - f * R * 1.8;
+      sy2 = hd.y - R * 0.6 - H * 0.15 * clamp((st.t - 0.85) / 1.3, 0, 1);
+    } else if (st.kind === "pushup") {
+      const r = st.t - PU.down - PU.rep * 2; // into the last rep
+      say = r < 0.9 ? "hngh" : "hnnngh!";
+      sayO = Math.min(clamp((r - 0.5) / 0.2, 0, 1), clamp((1.75 - r) / 0.25, 0, 1));
+      sx2 = hd.x + Math.sin(clock * 47) * H * 0.012;
+      sy2 = hd.y - R * 1.6 + Math.sin(clock * 53) * H * 0.012;
+    }
+    svgSay.setAttribute("opacity", sayO.toFixed(2));
+    if (sayO > 0) {
+      if (svgSay.textContent !== say) svgSay.textContent = say;
+      svgSay.setAttribute("x", sx2.toFixed(1));
+      svgSay.setAttribute("y", sy2.toFixed(1));
+      svgSay.setAttribute("text-anchor", st.kind === "pushup" ? "middle" : f > 0 ? "end" : "start");
+      svgSay.setAttribute("font-size", (H * 0.42).toFixed(1));
+    }
+  }
+
+  function tick() {
+    const now = performance.now();
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    clock += dt;
+    update(dt);
+    render(dt);
+  }
+
+  /* ── lifecycle ───────────────────────────────── */
+  function init() {
+    layer = document.getElementById("stickman-layer");
+    if (!layer) return;
+    svgFar = layer.querySelector(".sm-far")!;
+    svgNear = layer.querySelector(".sm-near")!;
+    svgHead = layer.querySelector(".sm-head")!;
+    svgFx = layer.querySelector(".sm-fx")!;
+    svgSay = layer.querySelector(".sm-say")!;
+    svgFace = layer.querySelector(".sm-face")!;
+    svgEyes = Array.from(layer.querySelectorAll<SVGEllipseElement>(".sm-dot"));
+    drop = null;
+    dropReq = false;
+    st = { kind: "off" };
+    rotGone = false;
+    justSat = false;
+    lastIn = -Infinity;
+    noReturn = { dir: 0, until: -Infinity };
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* the page says when he appears. listening from here (not after the
+       fonts load) so an early message is never missed */
+    const begin = () => {
+      last = performance.now();
+      startedAt = clock;
+      nextShowAt = clock + 12;
+      nextDanceAt = clock + 8;
+      gsap.ticker.remove(tick);
+      gsap.ticker.add(tick);
+    };
+    const onStart = () => {
+      if (reduced || !layer || st.kind !== "off") return;
+      measure();
+      respawn();
+      hip = { x: me.x, y: me.y - H * 0.5 };
+      begin();
+    };
+    const onIntro = (e: Event) => {
+      if (reduced || !layer || st.kind !== "off") return;
+      const d = (e as CustomEvent<{ x: number; y: number; px: number; face: number }>).detail;
+      measure();
+      introK = Math.max(1, d.px / (STAND_H * H));
+      /* from the section's coordinates into the layer's */
+      const sec = (layer.closest("section") ?? layer).getBoundingClientRect(), lr = layer.getBoundingClientRect();
+      me.x = d.x - (lr.left - sec.left);
+      me.y = d.y - (lr.top - sec.top);
+      me.face = d.face;
+      st = { kind: "intro", t: 0 };
+      pose = P.hello(0);
+      drawFace = turnFrom = me.face; // facing you: no turn to play
+      turnU = 1;
+      hip = { x: me.x, y: me.y - H * 0.44 };
+      begin();
+    };
+    const onGo = () => {
+      if (st.kind !== "intro") return;
+      /* onto an open letter of line 1, as close as possible to where he
+         is: not under the eyebrow, not by a gap */
+      const line1 = rows.filter((r) => r.kind === "static").flatMap((r) => r.s);
+      const ok = line1.filter((q) => !inTunnel(q) && !inRunZone(q) && ceilAt(center(q)) === -Infinity);
+      const pool = ok.length ? ok : line1;
+      const dest = pool.slice().sort((a, b) => Math.abs(center(a) - me.x) - Math.abs(center(b) - me.x))[0];
+      if (!dest) return respawn();
+      jumpNow(dest, center(dest), () => idle("stand", rand(0.8, 1.2)), { leap: true, shrink: introK });
+      /* a big jump: a little more hang time to shrink into. (st as
+         State: jumpNow changed it, which narrowing can't see) */
+      const now = st as State;
+      if (now.kind === "hop") now.hop.T = Math.max(now.hop.T, 1);
+    };
+    document.addEventListener("stickman:start", onStart);
+    document.addEventListener("stickman:intro", onIntro);
+    document.addEventListener("stickman:go", onGo);
+    cleanup.push(() => {
+      document.removeEventListener("stickman:start", onStart);
+      document.removeEventListener("stickman:intro", onIntro);
+      document.removeEventListener("stickman:go", onGo);
+    });
+
+    document.fonts.ready.then(() => {
+      if (!layer) return;
+
+      if (reduced) {
+        /* no motion: he just sits on the i of "in", drawn once */
+        const place = () => {
+          measure();
+          const seat = rows.filter((r) => r.kind === "static").flatMap(seatsOf).pop();
+          if (!seat) return;
+          stand(seat);
+          me.face = 1;
+          me.x = seat.x2 - H * 0.05;
+          st = { kind: "sit", t: 0, dur: Infinity, phase: "sat" };
+          pose = P.sit(0);
+          hip = { x: me.x, y: me.y };
+          render(1);
+        };
+        place();
+        window.addEventListener("resize", place);
+        cleanup.push(() => window.removeEventListener("resize", place));
+        return;
+      }
+
+      /* a real relayout (width, zoom, font size): re-measure and put him
+         back on the same letter, at the same point along it */
+      let resizeT: ReturnType<typeof setTimeout> | undefined;
+      const onResize = () => {
+        clearTimeout(resizeT);
+        resizeT = setTimeout(() => {
+          if (st.kind === "off" || layoutKey() === laidOut) return;
+          /* mid-intro the page is still placing things: try again after */
+          if (st.kind === "intro" || (st.kind === "hop" && st.hop.shrink)) return onResize();
+          const was = here(), wasKind = rows[me.row]?.kind, row = me.row, idx = me.idx;
+          const along = was ? clamp((me.x - was.x1) / Math.max(1, was.x2 - was.x1), 0, 1) : 0.5;
+          measure();
+          let s = rows[row]?.kind === wasKind ? rows[row]?.s[idx] : undefined;
+          if (s && !usable(rows[s.row])) s = undefined;
+          s ??= nearestSurf(me.x, me.y);
+          if (!s) return respawn();
+          stand(s);
+          me.x = clamp(lerp(s.x1, s.x2, along), s.x1 + pad(s), s.x2 - pad(s));
+          hip = { x: me.x, y: me.y - H * 0.5 };
+          idle(undefined, 1);
+        }, 150);
+      };
+
+      document.addEventListener("rotword:out", onRotOut);
+      document.addEventListener("rotword:in", onRotIn);
+      window.addEventListener("resize", onResize);
+
+      cleanup.push(() => {
+        gsap.ticker.remove(tick);
+        clearTimeout(resizeT);
+        document.removeEventListener("rotword:out", onRotOut);
+        document.removeEventListener("rotword:in", onRotIn);
+        window.removeEventListener("resize", onResize);
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => {
+    cleanup.forEach((fn) => fn());
+    cleanup = [];
+    layer = null;
+    st = { kind: "off" };
+  });
+</script>

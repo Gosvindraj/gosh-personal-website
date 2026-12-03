@@ -40,7 +40,7 @@ function readMinutes(body: string | undefined) {
       {posts.map((post, i) => (
         <a href={`/blog/${post.id}`} class="post-row" data-reveal>
           <div class="post-meta">
-            <span class="post-num">{String(posts.length - i).padStart(2, "0")}</span>
+            <span class="post-num">{posts.length - i}</span>
             <span class="post-date">{formatDate(post.data.date)}</span>
             <span class="post-read">{readMinutes(post.body)} min read</span>
             {(post.data.tags ?? []).filter(Boolean).map((tag: string) => (
@@ -56,7 +56,7 @@ function readMinutes(body: string | undefined) {
       ))}
 
       <div class="post-coming" data-reveal>
-        <span class="m-label"><span class="lb">[</span> {String(posts.length + 1).padStart(2, "0")} <span class="lb">/</span> compiling <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> {posts.length + 1} <span class="lb">/</span> compiling <span class="lb">]</span></span>
         <span class="post-coming-note m-note">the next brain dump has no ETA. that's the charm.</span>
       </div>
     </div>
@@ -203,14 +203,14 @@ function readMinutes(body: string | undefined) {
     transition: color 0.25s ease, transform 0.25s ease;
   }
 
-  .post-row:hover { background: var(--acid); padding-left: 1.25rem; }
-  .post-row:hover .post-title,
+  @media (hover: hover) { .post-row:hover { background: var(--acid); padding-left: 1.25rem; } }
+  @media (hover: hover) { .post-row:hover .post-title,
   .post-row:hover .post-desc,
   .post-row:hover .post-date,
   .post-row:hover .post-read,
   .post-row:hover .post-num,
-  .post-row:hover .post-tag { color: var(--bg); }
-  .post-row:hover .post-arrow { color: var(--bg); transform: translate(3px, -3px); }
+  .post-row:hover .post-tag { color: var(--bg); } }
+  @media (hover: hover) { .post-row:hover .post-arrow { color: var(--bg); transform: translate(3px, -3px); } }
 
   /* non-interactive trailing row acknowledging the queue */
   .post-coming {
