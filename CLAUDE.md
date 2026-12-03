@@ -112,6 +112,6 @@ The only React component. It posts to `/api/chat` (same-origin; the Pages Functi
 
 ## Deploying
 
-`main` auto-deploys to production (`gosvindraj.com`) via Cloudflare Pages. Day-to-day work happens on `version2.0`; shipping is a fast-forward of `main` to it, then a push of both. Tag `pre-v3-main` marks the pre-redesign commit, so a rollback is `git push origin pre-v3-main:main --force`.
+`main` auto-deploys to production (`gosvindraj.com`) via Cloudflare Pages. Work happens on a short-lived branch per change (e.g. `stickman`), merged into `main` by pull request; shipping is that merge. Non-production branches get Cloudflare preview deployments. Delete a branch once it's merged. Tag `pre-v3-main` marks the pre-redesign commit, so a rollback is `git push origin pre-v3-main:main --force`.
 
 Note: `.github/workflows/` was deleted on purpose. GitHub Actions is disabled for this repo and Pages is not the host — Cloudflare deploys straight from the `main` branch. Don't re-add a deploy workflow.
