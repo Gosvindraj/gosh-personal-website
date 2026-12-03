@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Git
 
 - Only commit and push when explicitly asked to.
+- No `Co-Authored-By` (or any other AI attribution) lines in commit messages or PR descriptions.
 
 ## Writing style
 
