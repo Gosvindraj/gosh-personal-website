@@ -19,6 +19,13 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       <a href="/about" class="btn-solid btn-solid-invert">the story <Fragment set:html={arrow} /></a>
     </div>
     <a href="/connect" class="m-label hero-sayhi">let's connect <span class="hl">&#8599;</span></a>
+
+    <!-- the intro's stage. back: the figure and the wall that hides
+         his body, behind the greeting but over the headline (so he can
+         land on it). front: his fingers over the letters -->
+    <svg id="ix-back" class="ix-layer" aria-hidden="true"></svg>
+    <p id="ix-loading" aria-hidden="true">loading what's next&hellip;</p>
+    <svg id="ix-front" class="ix-layer" aria-hidden="true"></svg>
   </section>
 
   <!-- the chat button sits out the intro: hidden from the first paint
@@ -85,7 +92,6 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
 
   #rot-word { display: inline-block; }
 
-
   .hero-bio {
     font-size: clamp(0.95rem, min(1.4vw, 2.2vh), 1.05rem);
     line-height: 1.8;
@@ -93,18 +99,6 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
   }
 
   .hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
-
-  /* the intro's typewriter caret: injected at runtime, so :global. its
-     negative margin cancels its width, so the letters never shift (and
-     the stick man's measurements of them stay true) */
-  :global(.tw-caret) {
-    display: inline-block;
-    width: 0.06em;
-    height: 0.85em;
-    margin: 0 -0.1em 0 0.04em;
-    vertical-align: -0.08em;
-    background: var(--acid);
-  }
 
   .hero-sayhi { transition: color var(--transition); }
   .hero-sayhi .hl { display: inline-block; color: inherit; transition: transform var(--transition); }
@@ -121,37 +115,122 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     .hero-display { font-size: min(calc((100vw - 2 * var(--gutter)) / 7.6), 12dvh); }
     .hero-eyebrow { font-size: 1.7rem; }
     .hero-bio { font-size: 1rem; }
-
     .hero-cta a { justify-content: center; padding: 0.8rem 1.6rem; }
   }
+
+  /* ── the intro ── */
+  /* the greeting is stacked between the two layers: figure and wall
+     behind it, fingers in front. transform-origin 0 0 keeps the FLIP
+     maths simple: screen = rest position + translate + local * scale */
+  .hero-eyebrow { position: relative; z-index: 3; transform-origin: 0 0; }
+
+  .ix-layer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  #ix-back { z-index: 2; }
+  #ix-front { z-index: 4; }
+
+  .ix-layer :global(.ix-line) {
+    fill: none;
+    stroke: var(--pop);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ix-layer :global(.ix-head) { fill: var(--bg); stroke: var(--pop); }
+  .ix-layer :global(.ix-eye) { fill: var(--pop); stroke: none; }
+  /* the wall is a mask on the figure, not paint: black hides him,
+     white shows him. it never covers anything else on the page */
+  .ix-layer :global(.ix-wall) { fill: #000; stroke: none; }
+
+  #ix-loading {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--dim);
+    pointer-events: none;
+    opacity: 0;
+  }
+
 </style>
 
 <script>
   import gsap from "gsap";
+  import { ARCHIVO_INK } from "../scripts/archivo-ink";
+
+  type Pt = { x: number; y: number };
+  type Glyph = { ch: string; x1: number; x2: number; top: number };
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const ROT_WORDS = [
-    "what's next.",
-    "ai workflows.",
-    "onchain stuff.",
-    "random apps.",
-  ];
+  /* ── the timeline (seconds) ── */
+  const T_LIFT = 2.4;           // the greeting starts its FLIP, he holds on
+  const FLIP_DUR = 0.9;         // the greeting's whole move into the hero
+  /* only his head shows until the greeting has settled in the hero
+     (he's his hero size by then). then the pull is the spring: a
+     dip, a pull that speeds up, and at T_GO he lets go and it carries
+     him up over the letters (his body and legs come into view as they
+     clear the x-height) and on down to the headline */
+  const T_REL = T_LIFT + FLIP_DUR;
+  const PULL = 0.3;
+  const T_GO = T_REL + PULL;
+  /* his gravity in the hero is the stick man's (28 of his heights per
+     s²), so the drop feels like the rest of his life on the page. the
+     fall's length follows from it, within these bounds */
+  const FALL_MIN = 0.45, FALL_MAX = 0.7;
+  const SQUASH = 0.08, REBOUND = 0.14;
+  const HEAD_RISE = { at: 2.55, dur: 0.55, dy: 28 }; // the headline (done by 3.1, before he lands)
+  const REST_IN = { at: 3.05, dur: 0.5 };          // bio, buttons, link
+  const LOADER_FS = 184;        // the greeting's size on the loader, desktop
 
+  /* ── Instrument Serif italic, from the font file (per 1000 em):
+     advance and ink edges of the glyphs he holds on to. ink top of the
+     x-height letters is 516, the g's ear goes up to 598, descenders
+     reach -216. the italic leans 13°, so a letter's top sits right of
+     its middle. used instead of canvas measurements, which some
+     browsers get wrong ── */
+  const SERIF = {
+    g: { adv: 401 }, o: { adv: 414, minX: 20, maxX: 393 }, s: { adv: 302 },
+    xTop: 516, desc: 216, slant: Math.tan((13 * Math.PI) / 180),
+  };
+
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const inOut = (u: number) => { const c = clamp(u, 0, 1); return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2; };
+  const out3 = (u: number) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+  const smooth = (u: number) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); };
+  const NS = "http://www.w3.org/2000/svg";
+
+  let raf = 0;
   let rotTimer: ReturnType<typeof setInterval> | undefined;
   let tl: gsap.core.Timeline | undefined;
 
   function initHero() {
     const hero = document.getElementById("hero");
     if (!hero) return;
-
-    const lines   = hero.querySelectorAll<HTMLElement>(".line");
-    const brow    = hero.querySelector<HTMLElement>(".hero-eyebrow")!;
-    const rest    = hero.querySelectorAll<HTMLElement>(".hero-bio, .hero-cta, .hero-sayhi");
+    const brow = hero.querySelector<HTMLElement>(".hero-eyebrow")!;
+    const masks = Array.from(hero.querySelectorAll<HTMLElement>(".line-mask"));
+    const lines = Array.from(hero.querySelectorAll<HTMLElement>(".line"));
+    const rest = Array.from(hero.querySelectorAll<HTMLElement>(".hero-bio, .hero-cta, .hero-sayhi"));
+    const back = document.getElementById("ix-back") as unknown as SVGSVGElement;
+    const front = document.getElementById("ix-front") as unknown as SVGSVGElement;
+    const loading = document.getElementById("ix-loading")!;
+    const nav = document.getElementById("site-nav");
     const rotWord = document.getElementById("rot-word");
 
     /* word rotator (skipped for reduced motion). tells the stick man
        when a word leaves and when the next one has landed */
+    const ROT_WORDS = ["what's next.", "ai workflows.", "onchain stuff.", "random apps."];
     let rotIdx = 0;
     const startRotator = () => {
       if (!rotWord || reduced || rotTimer) return;
@@ -166,27 +245,281 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       }, 2600);
     };
 
-    let blinkKill = () => {};
     document.addEventListener("astro:before-swap", () => {
-      blinkKill();
+      cancelAnimationFrame(raf);
       if (rotTimer) clearInterval(rotTimer);
       rotTimer = undefined;
       tl?.kill();
+      if (nav) nav.style.opacity = "";
     }, { once: true });
 
-    if (reduced) return;
+    /* ── measuring ─────────────────────────────── */
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d")!;
+
+    /* line 1 of the headline, where it will end up: each letter's ink
+       top (canvas, in the same face) and its ink's left and right (the
+       Range gives the advance, the font's own table the ink inside it) */
+    function measureLine1(): Glyph[] {
+      const el = lines[0];
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if ("fontStretch" in ctx) (ctx as any).fontStretch = cs.fontStretch === "normal" ? "normal" : "semi-expanded";
+      const ls = parseFloat(cs.letterSpacing) || 0;
+      const out: Glyph[] = [];
+      const range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = n.textContent ?? "";
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (/\s/.test(ch)) continue;
+          range.setStart(n, i);
+          range.setEnd(n, i + 1);
+          const r = range.getClientRects()[0];
+          if (!r || r.width === 0) continue;
+          const m = ctx.measureText(ch);
+          const base = r.top + (m.fontBoundingBoxAscent || r.height * 0.78);
+          const span = r.width - ls;
+          const [f1, f2] = ARCHIVO_INK[ch.toLowerCase()] ?? [0.1, 0.9];
+          out.push({ ch, x1: r.left + span * f1, x2: r.left + span * f2, top: base - m.actualBoundingBoxAscent });
+        }
+      }
+      return out;
+    }
+
+    /* everything at the hero's resting layout, with no transforms: the
+       greeting's box, where on it he holds on (in its own px, at scale
+       1), and line 1's letters (in viewport px) */
+    type Geo = {
+      B: DOMRect; fs: number;
+      head: Pt; r: number; handL: Pt; handR: Pt;
+      wallTop: number;
+      U0: number;             // his size at scale 1 (in the greeting's px)
+      Hf: number; sw: number; // his size and line width in the hero
+      line1: Glyph[];
+      S: number; tx0: number; ty0: number; // the loader transform
+    };
+    let geo: Geo;
+
+    function measure() {
+      /* rest positions: drop the transforms for this instant (no paint
+         happens in between), then put them back */
+      const saved = [brow, ...masks].map((el) => el.style.transform);
+      [brow, ...masks].forEach((el) => { el.style.transform = "none"; });
+
+      const B = brow.getBoundingClientRect();
+      const cs = getComputedStyle(brow);
+      const fs = parseFloat(cs.fontSize);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+
+      /* the letters of "gosh" in the greeting */
+      const text = brow.firstChild as Text;
+      const at = (text.textContent ?? "").indexOf("gosh");
+      const range = document.createRange();
+      const box = (i: number) => { range.setStart(text, at + i); range.setEnd(text, at + i + 1); return range.getClientRects()[0]; };
+      const g = box(0), o = box(1), s = box(2);
+      const m = ctx.measureText("o");
+      const base = o.top + (m.fontBoundingBoxAscent || fs * 0.99) - B.top;
+      const em = fs / 1000;
+      const xTop = base - SERIF.xTop * em;
+
+      /* his head behind the o, centred on the o's top (right of its
+         middle, it leans), showing only above the x-height */
+      const oMid = (SERIF.o.minX + SERIF.o.maxX) / 2 + SERIF.slant * (SERIF.xTop / 2) * 0.6;
+      const r = 0.17 * fs;
+      const head = { x: o.left - B.left + oMid * em, y: xTop - 0.2 * r };
+      /* hands over the top of the g (its right side) and the s (its left) */
+      const handL = { x: g.left - B.left + 0.72 * SERIF.g.adv * em, y: xTop };
+      const handR = { x: s.left - B.left + 0.36 * SERIF.s.adv * em + SERIF.slant * 0.05 * fs, y: xTop };
+
+      const line1 = measureLine1();
+      const Hf = Math.max(8, parseFloat(getComputedStyle(lines[0]).fontSize) * 0.42);
+
+      /* the loader: big and centred, never wider than the screen */
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const S = Math.min(LOADER_FS / fs, (vw * 0.88) / B.width);
+      const tx0 = vw / 2 - B.left - (B.width * S) / 2;
+      const ty0 = vh * 0.45 - B.top - (B.height * S) / 2;
+
+      geo = {
+        B, fs, head, r, handL, handR,
+        wallTop: xTop,
+        /* his head is 0.15 of his height, as drawn facing you */
+        U0: r / 0.15,
+        Hf, sw: Math.max(1.6, Hf * 0.05),
+        line1, S, tx0, ty0,
+      };
+      [brow, ...masks].forEach((el, i) => { el.style.transform = saved[i]; });
+    }
+
+    /* the greeting's transform at time t, and a point of it on screen */
+    function flip(t: number) {
+      const p = inOut((t - T_LIFT) / FLIP_DUR);
+      return { p, tx: lerp(geo.tx0, 0, p), ty: lerp(geo.ty0, 0, p), s: lerp(geo.S, 1, p) };
+    }
+    const onScreen = (f: ReturnType<typeof flip>, q: Pt): Pt =>
+      ({ x: geo.B.left + f.tx + q.x * f.s, y: geo.B.top + f.ty + q.y * f.s });
+
+    /* ── the figure ─────────────────────────────
+       drawn facing you, in units of his height U, hip at 0 0, y down.
+       proportions match the stick man's (StickMan.astro), with his head
+       half as big again while you can see his face */
+    type Pose = { th: [number, number]; sh: [number, number]; ua: [number, number]; fa: [number, number] };
+    const LT = 0.23, LS = 0.23, TORSO = 0.34, LU = 0.16, LF = 0.16;
+    const POSE = {
+      fall: { th: [-0.14, 0.14], sh: [-0.05, 0.05], ua: [-2.55, 2.55], fa: [-2.8, 2.8] } as Pose,
+      /* knees up, arms up: the top of the jump */
+      tuck: { th: [-0.85, 0.85], sh: [0.75, -0.75], ua: [-2.3, 2.3], fa: [-2.6, 2.6] } as Pose,
+      stand: { th: [-0.07, 0.07], sh: [-0.07, 0.07], ua: [-0.14, 0.14], fa: [-0.05, 0.05] } as Pose,
+    };
+    const mixPose = (a: Pose, b: Pose, u: number): Pose => ({
+      th: [lerp(a.th[0], b.th[0], u), lerp(a.th[1], b.th[1], u)],
+      sh: [lerp(a.sh[0], b.sh[0], u), lerp(a.sh[1], b.sh[1], u)],
+      ua: [lerp(a.ua[0], b.ua[0], u), lerp(a.ua[1], b.ua[1], u)],
+      fa: [lerp(a.fa[0], b.fa[0], u), lerp(a.fa[1], b.fa[1], u)],
+    });
+    const limb = (o: Pt, a: number, L: number): Pt => ({ x: o.x + Math.sin(a) * L, y: o.y + Math.cos(a) * L });
+
+    /* the skeleton, in units, before it's placed */
+    function skeleton(pose: Pose, hk: number) {
+      const hip = { x: 0, y: 0 };
+      const neck = { x: 0, y: -TORSO };
+      const sh = { x: 0, y: -TORSO * 0.92 };
+      const Rh = 0.1 * hk;
+      const head = { x: 0, y: -TORSO - Rh * 1.1 };
+      const legs = [0, 1].map((i) => { const knee = limb(hip, pose.th[i], LT); return { knee, foot: limb(knee, pose.sh[i], LS) }; });
+      const arms = [0, 1].map((i) => { const elbow = limb(sh, pose.ua[i], LU); return { elbow, hand: limb(elbow, pose.fa[i], LF) }; });
+      return { hip, neck, sh, head, Rh, legs, arms };
+    }
+
+    /* an elbow for a hand at a fixed point: bent outwards, or straight
+       if the arm is stretched */
+    function elbowFor(sh: Pt, hand: Pt, L: number, side: number): Pt {
+      const dx = hand.x - sh.x, dy = hand.y - sh.y, d = Math.hypot(dx, dy) || 1;
+      const mid = { x: (sh.x + hand.x) / 2, y: (sh.y + hand.y) / 2 };
+      if (d >= 2 * L) return mid;
+      const k = Math.sqrt(L * L - (d / 2) * (d / 2));
+      let nx = -dy / d, ny = dx / d;
+      if (Math.sign(nx) !== side) { nx = -nx; ny = -ny; }
+      return { x: mid.x + nx * k, y: mid.y + ny * k };
+    }
+
+    /* the svg parts: built once */
+    const fig = document.createElementNS(NS, "g");
+    const body = document.createElementNS(NS, "path");
+    const headEl = document.createElementNS(NS, "circle");
+    const eyes = [0, 1].map(() => document.createElementNS(NS, "ellipse"));
+    const mouth = document.createElementNS(NS, "ellipse");
+    const face = document.createElementNS(NS, "g");
+    body.setAttribute("class", "ix-line");
+    headEl.setAttribute("class", "ix-head");
+    eyes.forEach((e) => e.setAttribute("class", "ix-eye"));
+    mouth.setAttribute("class", "ix-line");
+    face.append(...eyes, mouth);
+    fig.append(body, headEl, face);
+    /* the wall: hides him from the x-height down, as a mask on the
+       figure only (painting it in the page colour would black out the
+       headline wherever the greeting crosses it mid-move) */
+    const defs = document.createElementNS(NS, "defs");
+    const wallMask = document.createElementNS(NS, "mask");
+    wallMask.id = "ix-wall-mask";
+    wallMask.setAttribute("maskUnits", "userSpaceOnUse");
+    const everything = document.createElementNS(NS, "rect");
+    Object.entries({ x: "-10000", y: "-10000", width: "20000", height: "20000", fill: "#fff" }).forEach(([k, v]) => everything.setAttribute(k, v));
+    const wall = document.createElementNS(NS, "path");
+    wall.setAttribute("class", "ix-wall");
+    wallMask.append(everything, wall);
+    defs.append(wallMask);
+    fig.setAttribute("mask", "url(#ix-wall-mask)");
+    const fingers = document.createElementNS(NS, "path");
+    fingers.setAttribute("class", "ix-line");
+
+    type Frame = {
+      U: number;                 // his height, px
+      anchor: "head" | "hip" | "feet"; at: Pt;
+      pose: Pose; hk: number;     // head size factor
+      hands?: [Pt, Pt]; handsMix?: number; // hands held at points (screen), and how much
+      rot?: number; squash?: [number, number];
+      eye: { dx: number; r: number }; mouth: number; faceA: number;
+    };
+
+    function draw(fr: Frame) {
+      const k = skeleton(fr.pose, fr.hk);
+      const feetMid = { x: (k.legs[0].foot.x + k.legs[1].foot.x) / 2, y: (k.legs[0].foot.y + k.legs[1].foot.y) / 2 };
+      const a = fr.anchor === "head" ? k.head : fr.anchor === "hip" ? k.hip : feetMid;
+      const rot = fr.rot ?? 0, cr = Math.cos(rot), sr = Math.sin(rot);
+      const [sx, sy] = fr.squash ?? [1, 1];
+      const mid = { x: (k.hip.x + k.sh.x) / 2, y: (k.hip.y + k.sh.y) / 2 };
+      /* units to screen: squash about the feet, tilt about his middle,
+         scale, then pin the anchor to its spot */
+      const to = (q: Pt): Pt => {
+        let x = feetMid.x + (q.x - feetMid.x) * sx, y = feetMid.y + (q.y - feetMid.y) * sy;
+        const dx = x - mid.x, dy = y - mid.y;
+        x = mid.x + dx * cr - dy * sr;
+        y = mid.y + dx * sr + dy * cr;
+        return { x: fr.at.x + (x - a.x) * fr.U, y: fr.at.y + (y - a.y) * fr.U };
+      };
+      const hip = to(k.hip), neck = to(k.neck), sh = to(k.sh), head = to(k.head);
+      const legs = k.legs.map((l) => ({ knee: to(l.knee), foot: to(l.foot) }));
+      let arms = k.arms.map((l) => ({ elbow: to(l.elbow), hand: to(l.hand) }));
+      if (fr.hands) {
+        const w = fr.handsMix ?? 1;
+        arms = arms.map((l, i) => {
+          const hand = fr.hands![i];
+          const elbow = elbowFor(sh, hand, LU * fr.U, i === 0 ? -1 : 1);
+          return { elbow: { x: lerp(l.elbow.x, elbow.x, w), y: lerp(l.elbow.y, elbow.y, w) }, hand: { x: lerp(l.hand.x, hand.x, w), y: lerp(l.hand.y, hand.y, w) } };
+        });
+      }
+      const f = (q: Pt) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+      body.setAttribute("d",
+        `M${f(hip)}L${f(neck)}` +
+        legs.map((l) => `M${f(hip)}L${f(l.knee)}L${f(l.foot)}`).join("") +
+        arms.map((l) => `M${f(sh)}L${f(l.elbow)}L${f(l.hand)}`).join(""));
+      const R = k.Rh * fr.U * Math.max(sx, sy);
+      headEl.setAttribute("cx", head.x.toFixed(1));
+      headEl.setAttribute("cy", head.y.toFixed(1));
+      headEl.setAttribute("r", R.toFixed(1));
+      /* the face, in head units, tilted with him */
+      const hp = (u: number, v: number): Pt => ({ x: head.x + (u * cr - v * sr) * R, y: head.y + (u * sr + v * cr) * R });
+      eyes.forEach((e, i) => {
+        const c = hp((i ? 0.3 : -0.3) + fr.eye.dx, -0.12);
+        e.setAttribute("cx", c.x.toFixed(1));
+        e.setAttribute("cy", c.y.toFixed(1));
+        e.setAttribute("rx", (fr.eye.r * R).toFixed(2));
+        e.setAttribute("ry", (fr.eye.r * R).toFixed(2));
+      });
+      const mc = hp(0, 0.38);
+      mouth.setAttribute("cx", mc.x.toFixed(1));
+      mouth.setAttribute("cy", mc.y.toFixed(1));
+      mouth.setAttribute("rx", (0.1 * R * fr.mouth).toFixed(2));
+      mouth.setAttribute("ry", (0.13 * R * fr.mouth).toFixed(2));
+      mouth.style.display = fr.mouth > 0.01 ? "" : "none";
+      face.setAttribute("opacity", fr.faceA.toFixed(2));
+      return { feet: { x: (legs[0].foot.x + legs[1].foot.x) / 2, y: (legs[0].foot.y + legs[1].foot.y) / 2 } };
+    }
+
+    /* ── reduced motion: no loader, no fall. the hero as is, with him
+       standing on the line 1 letter under the o of "gosh" ── */
+    if (reduced) {
+      document.fonts.ready.then(() => {
+        if (!hero.isConnected) return;
+        measure();
+        const x = geo.B.left + geo.head.x;
+        const { x: lx, glyph } = pickLanding(x);
+        document.dispatchEvent(new CustomEvent("stickman:place", { detail: { x: lx, y: glyph.top } }));
+      });
+      return;
+    }
 
     /* one intro per session, and only when the visit starts here
        (BaseLayout marks it seen on every other page) */
     const playIntro = !sessionStorage.getItem("intro-seen");
     sessionStorage.setItem("intro-seen", "1");
-
-    gsap.set(lines, { yPercent: 110 });
-    gsap.set(rest, { opacity: 0, y: 14 });
-    gsap.set(brow, playIntro ? { opacity: 0 } : { opacity: 0, y: 14 });
-
     if (!playIntro) {
       /* the usual entrance, then the stick man drops in */
+      gsap.set(lines, { yPercent: 110 });
+      gsap.set([brow, ...rest], { opacity: 0, y: 14 });
       startRotator();
       tl = gsap.timeline({ delay: 0.1 })
         .to(lines, { yPercent: 0, duration: 0.85, stagger: 0.12, ease: "power4.out" })
@@ -195,80 +528,277 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       return;
     }
 
-    /* the intro: just "hi, i'm gosh." big, typed out, with the stick
-       man big beside it (below it on phones), waving. then the words
-       shrink back into place, the page builds around them, and he leaps
-       onto line 1, shrinking to size on the way */
+    /* the letter he lands on: the one under him. if he's over a gap, or
+       within 4px of a letter's edge, the nearest one, and he drifts onto
+       it (up to ~60px). always its ink centre */
+    function pickLanding(x0: number): { x: number; glyph: Glyph } {
+      const gs = geo.line1;
+      const c = (q: Glyph) => (q.x1 + q.x2) / 2;
+      const under = gs.find((q) => x0 >= q.x1 + 4 && x0 <= q.x2 - 4);
+      const glyph = under ?? gs.slice().sort((a, b) => Math.abs(c(a) - x0) - Math.abs(c(b) - x0))[0];
+      let x = c(glyph);
+      /* a capped drift, but never off the letter */
+      x = clamp(x, x0 - 60, x0 + 60);
+      x = clamp(x, glyph.x1 + 2, glyph.x2 - 2);
+      return { x, glyph };
+    }
+
+    /* ── starting state: set now (before anything's painted), so
+       nothing shows until the loader is laid out ── */
+    gsap.set(brow, { opacity: 0 });
+    gsap.set(masks, { opacity: 0, y: HEAD_RISE.dy });
+    gsap.set(rest, { opacity: 0, y: 14 });
+    if (nav) nav.style.opacity = "0";
+    const rootCs = getComputedStyle(document.documentElement);
+    const INK = rootCs.getPropertyValue("--ink").trim() || "#eae7de";
+    const DIM = rootCs.getPropertyValue("--dim").trim() || "#8f8c80";
+    const colour = gsap.utils.interpolate(INK, DIM);
+
     document.fonts.ready.then(() => {
       if (!hero.isConnected) return;
+      measure();
+      back.append(defs, fig);
+      front.append(fingers);
+      body.setAttribute("stroke-width", geo.sw.toFixed(2));
+      mouth.setAttribute("stroke-width", (geo.sw * 0.8).toFixed(2));
+      fingers.setAttribute("stroke-width", geo.sw.toFixed(2));
+      headEl.setAttribute("stroke-width", geo.sw.toFixed(2));
+      brow.style.color = INK;
+      /* on the loader before it's ever painted where it rests */
+      const f0 = flip(0);
+      brow.style.transform = `translate(${f0.tx.toFixed(2)}px, ${f0.ty.toFixed(2)}px) scale(${f0.s.toFixed(4)})`;
+      brow.style.opacity = "1";
 
-      /* the stick man measures the headline where it will end up: put
-         the lines back for that instant (no paint happens in between) */
-      gsap.set(lines, { yPercent: 0 });
-      const hr = hero.getBoundingClientRect(), br = brow.getBoundingClientRect();
-      const narrow = hr.width < 700;
-      /* sized like a comic panel: the words modest, him big */
-      const S = Math.min(narrow ? 2.2 : 2, (hr.width * (narrow ? 0.58 : 0.36)) / br.width);
-      const bw = br.width * S, bh = br.height * S;
-      const px = Math.min(bh * (narrow ? 3.2 : 2.7), hr.height * (narrow ? 0.32 : 0.42)); // his height
+      /* a resize while he's peeking: lay the loader out again */
+      const onResize = () => { if (t < T_LIFT) measure(); };
+      window.addEventListener("resize", onResize);
+      document.addEventListener("astro:before-swap", () => window.removeEventListener("resize", onResize), { once: true });
 
-      /* the room the words take, as half-sizes round their centre */
-      const rx = bw / 2 + bh * 0.3, ry = bh * 0.7;
-      /* him below and to the right of the words (beside them, on
-         desktop), as if he's saying them. his head top is 1.03 of his
-         height above his feet (the intro pose) */
-      const E0 = { x: 0, y: 0 };
-      const feet0 = narrow
-        ? { x: rx * 0.55, y: ry * 1.65 + px * 1.03 }
-        : { x: rx + px * 0.3, y: ry * 0.25 + px * 1.03 };
-      /* centre the whole group (words + him) in the hero */
-      const gx0 = Math.min(-rx, feet0.x - px * 0.25), gx1 = Math.max(rx, feet0.x + px * 0.3);
-      const gy0 = -ry, gy1 = feet0.y;
-      const dx = hr.width / 2 - (gx0 + gx1) / 2, dy = hr.height / 2 - (gy0 + gy1) / 2;
-      const E = { x: E0.x + dx, y: E0.y + dy };
-      const man = { x: feet0.x + dx, y: feet0.y + dy, face: 1 };
-      const text = E;
-      document.dispatchEvent(new CustomEvent("stickman:intro", { detail: { x: man.x, y: man.y, px, face: man.face } }));
-      gsap.set(lines, { yPercent: 110 });
+      let t = 0, last = performance.now();
 
-      const bx = br.left - hr.left + br.width / 2, by = br.top - hr.top + br.height / 2;
-      gsap.set(brow, { x: text.x - bx, y: text.y - by, scale: S, transformOrigin: "50% 50%", opacity: 1 });
+      let remeasured = false;
+      /* set when he lets go */
+      let fall: null | {
+        x0: number; y0: number; vx: number; vy0: number; g: number; T: number;
+        U0: number; dir: number; target: number; landX: number; hands: [Pt, Pt]; pose: Pose;
+      } = null;
+      let handed = false;
+      let wallGone = false;
 
-      /* typewriter: every letter is laid out from the start (hidden), so
-         nothing shifts as they appear. the caret hops along behind them */
-      const typed = brow.textContent ?? "";
-      brow.textContent = "";
-      const chars = [...typed].map((c) => {
-        const span = document.createElement("span");
-        span.textContent = c;
-        span.style.opacity = "0";
-        brow.appendChild(span);
-        return span;
-      });
-      const caret = document.createElement("span");
-      caret.className = "tw-caret";
-      brow.prepend(caret);
-      const blink = gsap.to(caret, { opacity: 0, duration: 0.45, ease: "steps(1)", repeat: -1, yoyo: true });
-      blinkKill = () => { blink.kill(); };
+      /* where he is while he hangs on: head behind the o, hands on the
+         g and the s, all following the greeting */
+      function hanging(tt: number) {
+        const f = flip(tt);
+        /* big on the loader, his hero size by the time the greeting lands */
+        const U = lerp(geo.U0 * geo.S, geo.Hf, f.p);
+        const head = onScreen(f, geo.head);
+        const hands: [Pt, Pt] = [onScreen(f, geo.handL), onScreen(f, geo.handR)];
+        return { f, U, head, hands };
+      }
+      /* his legs swinging as he's lifted */
+      const swing = (tt: number) => {
+        const u = Math.max(0, tt - T_LIFT);
+        return 0.22 * Math.sin(u * Math.PI * 2 * 1.4) * Math.min(1, u / 0.15);
+      };
+      const hangPose = (tt: number): Pose => {
+        const a = swing(tt);
+        return { th: [-0.08 + a, 0.08 + a], sh: [0.02 + a * 0.6, -0.02 + a * 0.6], ua: [-2.6, 2.6], fa: [-2.8, 2.8] };
+      };
 
-      tl = gsap.timeline({ delay: 0.2 });
-      let at = 0.55; // a beat of blinking caret first
-      chars.forEach((span, i) => {
-        /* the caret waits on a space and moves with the next letter, so
-           it never hangs out past the words */
-        tl!.add(() => { span.style.opacity = "1"; if (typed[i] !== " ") { span.after(caret); blink.restart(); } }, at);
-        /* a human rhythm: quicker inside words, a pause after spaces and commas */
-        at += /[ ,]/.test(typed[i]) ? 0.16 : 0.07 + Math.random() * 0.04;
-      });
-      tl.to(caret, { opacity: 0, duration: 0.25, onStart: () => { blink.kill(); } }, at + 0.7)
-        .add(() => { document.dispatchEvent(new Event("stickman:go")); }, at + 0.9)
-        .to(brow, { x: 0, y: 0, scale: 1, duration: 1.3, ease: "power2.inOut" }, "<")
-        .to(lines, { yPercent: 0, duration: 1.1, stagger: 0.16, ease: "power3.out" }, "<0.35")
-        .to(rest, { opacity: 1, y: 0, duration: 0.7, stagger: 0.08, ease: "power2.out" }, "-=0.6")
-        /* back to plain text once it's done */
-        .add(() => { brow.textContent = typed; })
-        .add(startRotator)
-        .add(() => { document.body.classList.replace("intro-playing", "intro-done"); }, "+=0.6");
+      /* his eye size (in head radii) over the whole intro, as one
+         continuous curve, so no stage hands the next a jump: normal while
+         he peeks, widening just before the lift (while his head isn't
+         shrinking yet: widening during the shrink reads as the eyes
+         growing first), a squint of effort for the pull, opening back
+         up through the jump */
+      function eyeR(tt: number): number {
+        if (tt < T_REL) return lerp(0.11, 0.17, smooth((tt - (T_LIFT - 0.25)) / 0.2));
+        if (tt < T_GO) return lerp(0.17, 0.1, smooth((tt - T_REL) / (PULL * 0.6)));
+        return lerp(0.1, 0.15, smooth((tt - T_GO) / 0.25));
+      }
+
+      /* the pull at time tt, as m goes 0 to 1: a small dip, then his
+         hips rise, faster and faster, still holding on, knees starting
+         to bend. the wall hides whatever is below the letters */
+      function pullFrame(tt: number): Frame {
+        const h = hanging(tt);
+        const m = clamp((tt - T_REL) / PULL, 0, 1);
+        const hk = 1.5;
+        const hip0 = h.head.y + (TORSO + 0.1 * hk * 1.1) * h.U; // hanging from his hands
+        const dip = 0.06 * h.U * Math.sin(Math.PI * clamp(m / 0.35, 0, 1));
+        const rise = 0.35 * h.U * Math.pow(clamp((m - 0.3) / 0.7, 0, 1), 2);
+        return {
+          U: h.U, anchor: "hip", at: { x: h.head.x, y: hip0 + dip - rise },
+          pose: mixPose(hangPose(tt), POSE.tuck, 0.35 * smooth(m)), hk,
+          hands: h.hands, handsMix: 1,
+          eye: { dx: 0, r: eyeR(tt) }, mouth: 0, faceA: 1,
+        };
+      }
+      /* three fingers over the top of each letter he holds */
+      function drawFingers(tt: number, a: number) {
+        const h = hanging(tt);
+        /* at his hero size the three merge into one small square, so
+           they get shorter, closer and thinner as he shrinks */
+        const k = lerp(1, 0.7, h.f.p);
+        const len = 0.075 * h.U * k, gap = 0.032 * h.U * k;
+        fingers.setAttribute("stroke-width", (geo.sw * lerp(1, 0.8, h.f.p)).toFixed(2));
+        fingers.setAttribute("opacity", a.toFixed(2));
+        fingers.setAttribute("d", a <= 0.01 ? "" : h.hands.map((p) => [-1, 0, 1].map((k) =>
+          `M${(p.x + k * gap).toFixed(1)} ${(p.y - 0.3 * len).toFixed(1)}V${(p.y + 0.7 * len).toFixed(1)}`).join("")).join(""));
+      }
+
+      const frame = (now: number) => {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        t += dt;
+
+        /* measure again just before the lift and the release */
+        if (!remeasured && t >= T_LIFT) { measure(); remeasured = true; }
+
+        /* the greeting: FLIP from the loader to its place in the hero,
+           colour to the hero's grey after he lets go */
+        const f = flip(t);
+        if (!handed) {
+          brow.style.transform = `translate(${f.tx.toFixed(2)}px, ${f.ty.toFixed(2)}px) scale(${f.s.toFixed(4)})`;
+          brow.style.color = colour(smooth((t - 2.8) / 0.5));
+        }
+
+        /* the loading line under it, fading as the lift starts */
+        const lf = flip(0);
+        const ly = geo.B.top + lf.ty + geo.B.height * geo.S + 0.3 * geo.fs * geo.S;
+        loading.style.transform = `translate(${(window.innerWidth / 2).toFixed(1)}px, ${ly.toFixed(1)}px) translateX(-50%)`;
+        loading.style.opacity = String(1 - smooth((t - T_LIFT) / 0.3));
+
+        /* the headline rises in, settled well before he lands; the rest after */
+        if (!handed) masks.forEach((m, i) => {
+          const u = out3((t - HEAD_RISE.at - i * 0.07) / HEAD_RISE.dur);
+          m.style.opacity = String(u);
+          m.style.transform = `translateY(${((1 - u) * HEAD_RISE.dy).toFixed(2)}px)`;
+        });
+        rest.forEach((el, i) => {
+          const u = out3((t - REST_IN.at - i * 0.07) / REST_IN.dur);
+          el.style.opacity = String(u);
+          el.style.transform = `translateY(${((1 - u) * 14).toFixed(2)}px)`;
+        });
+        if (nav) nav.style.opacity = String(smooth((t - 3.0) / 0.4));
+
+        /* the wall: everything below the greeting's x-height, moving
+           with it. only his head shows over it while he peeks and is
+           lifted; the pull and the launch bring the rest of him over it.
+           it goes once his feet have cleared it, before he comes back
+           down past the letters */
+        const wallTop = onScreen(f, { x: 0, y: geo.wallTop }).y + geo.sw * 0.6;
+        if (!wallGone) wall.setAttribute("d", `M-10000 ${wallTop.toFixed(1)}H10000V${(wallTop + 20000).toFixed(1)}H-10000Z`);
+
+        if (t < T_REL) {
+          /* ── peek, then the lift ── */
+          const h = hanging(t);
+          /* eyes: a glance left, then right, then back; wide once he's lifted */
+          const dx = t < 0.9 ? 0 : t < 1.5 ? -0.13 * smooth((t - 0.9) / 0.18) : t < 2.1 ? lerp(-0.13, 0.13, smooth((t - 1.5) / 0.2)) : 0.13 * (1 - smooth((t - 2.1) / 0.18));
+          draw({
+            U: h.U, anchor: "head", at: h.head, pose: hangPose(t), hk: 1.5,
+            hands: h.hands, handsMix: 1,
+            eye: { dx, r: eyeR(t) }, mouth: 0, faceA: 1,
+          });
+          drawFingers(t, 1);
+        } else if (t < T_GO) {
+          /* ── the pull ── */
+          draw(pullFrame(t));
+          drawFingers(t, 1);
+        } else {
+          if (!fall) {
+            /* ── he springs off. where is he, and which letter is under him? ── */
+            drawFingers(T_GO, 0);
+            measure(); // the layout may have changed since the loader
+            const at = draw(pullFrame(T_GO)).feet;
+            const top = onScreen(flip(T_GO), { x: 0, y: geo.wallTop }).y;
+            const { x: landX, glyph } = pickLanding(at.x);
+            /* the arc: a hop up off the letter tops,
+               then down onto the letter. its
+               height is set here; its time follows from his gravity
+               (the stick man's), kept to a range that reads well.
+               gravity is then solved so he lands exactly
+               at that time, on any screen */
+            const apex = Math.min(top - geo.Hf * 0.4, glyph.top - geo.Hf * 0.6);
+            const d1 = at.y - apex, d2 = glyph.top - apex;
+            const path = Math.sqrt(2 * d1) + Math.sqrt(2 * d2);
+            const T = clamp(path / Math.sqrt(geo.Hf * 28), FALL_MIN, FALL_MAX);
+            const g = Math.pow(path / T, 2);
+            const vy0 = -Math.sqrt(2 * g * d1);
+            const dx = landX - at.x;
+            fall = {
+              x0: at.x, y0: at.y, vx: dx / T, vy0, g, T,
+              U0: geo.Hf, dir: Math.abs(dx) > 2 ? Math.sign(dx) : 1, target: glyph.top, landX,
+              hands: hanging(T_GO).hands, pose: pullFrame(T_GO).pose,
+            };
+          }
+
+          const ft = t - T_GO;
+          const F = fall!;
+          if (ft < F.T) {
+            /* ── in the air: real projectile motion, from the time ── */
+            const x = F.x0 + F.vx * ft;
+            const y = F.y0 + F.vy0 * ft + 0.5 * F.g * ft * ft;
+            const u = clamp(ft / F.T, 0, 1);
+            /* a small tilt toward where he's heading, upright by touchdown */
+            const rot = Math.sin(Math.PI * u) * (10 * Math.PI / 180) * F.dir;
+            /* knees up as he clears the letters, then he reaches down to land */
+            const pose = mixPose(mixPose(F.pose, POSE.tuck, smooth(u / 0.3)), POSE.fall, smooth((u - 0.4) / 0.35));
+            /* a stretch as he shoots up */
+            const st = Math.sin(Math.PI * clamp(ft / 0.2, 0, 1));
+            /* his hands push off the letters in the first moment */
+            const hold = 1 - smooth(ft / 0.08);
+            draw({
+              U: geo.Hf, anchor: "feet", at: { x, y }, pose, hk: lerp(1.5, 1, smooth(u)), rot,
+              hands: F.hands, handsMix: hold,
+              squash: [1 - 0.08 * st, 1 + 0.12 * st],
+              eye: { dx: 0, r: eyeR(t) }, mouth: smooth(ft / 0.1), faceA: 1,
+            });
+            /* the wall goes once his feet are over it */
+            if (!wallGone && y + geo.sw * 2 < onScreen(f, { x: 0, y: geo.wallTop }).y) {
+              wallGone = true;
+              wall.setAttribute("d", "");
+            }
+          } else {
+            /* ── landed: squash, rebound, then hand him over ── */
+            const lt = ft - F.T;
+            let sx = 1, sy = 1;
+            if (lt < SQUASH) {
+              const u = out3(lt / SQUASH);
+              sx = lerp(1, 1.1, u); sy = lerp(1, 0.85, u);
+            } else {
+              /* back up, a touch past upright, and settle */
+              const u = clamp((lt - SQUASH) / REBOUND, 0, 1);
+              const over = Math.sin(u * Math.PI) * 0.04;
+              sy = lerp(0.85, 1, out3(u)) + over;
+              sx = lerp(1.1, 1, out3(u)) - over * 0.5;
+            }
+            const settle = smooth(lt / (SQUASH + REBOUND));
+            draw({
+              U: geo.Hf, anchor: "feet", at: { x: F.landX, y: F.target }, pose: mixPose(POSE.fall, POSE.stand, settle), hk: 1,
+              squash: [sx, sy], eye: { dx: 0, r: eyeR(t) }, mouth: 1 - settle, faceA: 1 - settle,
+            });
+            if (!handed && lt >= SQUASH + REBOUND) {
+              handed = true;
+              fig.remove();
+              wall.remove();
+              document.dispatchEvent(new CustomEvent("stickman:place", { detail: { x: F.landX, y: F.target } }));
+              /* the page is the hero now: clear the intro's inline styles */
+              brow.style.transform = "";
+              brow.style.color = "";
+              setTimeout(startRotator, 800);
+              setTimeout(() => { document.body.classList.replace("intro-playing", "intro-done"); }, 600);
+            }
+          }
+        }
+
+        if (!handed || t < REST_IN.at + REST_IN.dur + 0.3) raf = requestAnimationFrame(frame);
+        else {
+          [...rest, ...masks].forEach((el) => { el.style.transform = ""; el.style.opacity = ""; });
+          if (nav) nav.style.opacity = "";
+        }
+      };
+      raf = requestAnimationFrame(frame);
     });
   }
 
