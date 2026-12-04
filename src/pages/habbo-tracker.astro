@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 
 const botUrl = "https://t.me/habbomptracker_bot";
 const repoUrl = "https://github.com/Gosvindraj/habbo-mp-tracker-bot";
@@ -49,7 +50,7 @@ const steps = [
           it's live on Telegram. anyone can look up prices, with a rate
           limit, but price alerts are only open to people i've approved.
         </p>
-        <a href="/projects" class="back-link m-label">&larr; all projects</a>
+        <a href="/projects" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
       </div>
 
       <div class="habbo-wrap" data-reveal data-reveal-delay="0.15">
@@ -70,8 +71,8 @@ const steps = [
 
   <div class="habbo-cta" id="habbo-cta">
     <div class="project-links">
-      <a href={botUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">try it <span aria-hidden="true">&#8599;</span></a>
-      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">read the code <span aria-hidden="true">&#8599;</span></a>
+      <a href={botUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">try it <Fragment set:html={arrow("up-right", 12)} /></a>
+      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">read the code <Fragment set:html={arrow("up-right", 12)} /></a>
     </div>
   </div>
 
@@ -92,7 +93,7 @@ const steps = [
         </div>
       ))}
     </div>
-    <a href="/projects" class="back-link back-link-bottom m-label" data-reveal>&larr; all projects</a>
+    <a href="/projects" class="back-link back-link-bottom m-label" data-reveal><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
   </section>
 
 </BaseLayout>

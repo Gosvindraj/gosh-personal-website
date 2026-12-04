@@ -23,8 +23,19 @@
 ---
 <div id="stickman-layer" aria-hidden="true">
   <svg class="sm-svg" xmlns="http://www.w3.org/2000/svg">
-    <path class="sm-far" d="" />
-    <path class="sm-near" d="" />
+    <!-- his head is see-through (the letters show through it), but
+         his own limbs don't: they're masked out inside it. the mask's
+         region is set huge, as he can go outside the svg's box -->
+    <defs>
+      <mask id="sm-head-cut" maskUnits="userSpaceOnUse" x="-10000" y="-10000" width="20000" height="20000">
+        <rect x="-10000" y="-10000" width="20000" height="20000" fill="#fff" />
+        <circle class="sm-head-hole" cx="-100" cy="-100" r="0" fill="#000" />
+      </mask>
+    </defs>
+    <g mask="url(#sm-head-cut)">
+      <path class="sm-far" d="" />
+      <path class="sm-near" d="" />
+    </g>
     <circle class="sm-head" cx="-100" cy="-100" r="0" />
     <!-- his face, only while he's facing you (the intro). drawn in head
          units: the head's centre is 0 0, its radius 1 -->
@@ -69,7 +80,8 @@
      of it, which is all the depth a stick figure needs */
   .sm-far  { stroke: color-mix(in srgb, var(--pop) 55%, var(--bg)); }
   .sm-near, .sm-far.sm-flat { stroke: var(--pop); }
-  .sm-head { stroke: var(--pop); fill: var(--bg); }
+  /* see-through: the letters he climbs show through his head */
+  .sm-head { stroke: var(--pop); fill: none; }
   /* the sweat drop, and what he says ("phew.", "hnnngh!") */
   .sm-fx { fill: var(--pop); stroke: none; }
   /* happy closed eyes and a smile, in the same line as his body */
@@ -460,7 +472,7 @@
 
   /* ── module state (reset per page) ───────────── */
   let layer: HTMLElement | null = null;
-  let svgFar: SVGPathElement, svgNear: SVGPathElement, svgHead: SVGCircleElement;
+  let svgFar: SVGPathElement, svgNear: SVGPathElement, svgHead: SVGCircleElement, svgHole: SVGCircleElement;
   let svgFx: SVGCircleElement, svgSay: SVGTextElement;
   let svgFace: SVGGElement, svgEyes: SVGEllipseElement[] = [];
   /* a sweat drop flicked off his head (one at a time) */
@@ -1032,10 +1044,21 @@
   }
   let noReturn = { dir: 0, until: -Infinity };
 
+  /* the stretch of line 1 under the eyebrow: every letter with the
+     eyebrow over it, and on desktop always at least the "c" to the "l"
+     of "specialize" (just outside the eyebrow there's headroom, but
+     stopping there he looks stuck under it). on phones (the homepage's
+     700px breakpoint) the gap under the eyebrow is roomy enough */
+  const TUNNEL_WORD = "specialize", TUNNEL_FROM = 3, TUNNEL_TO = 6; // c .. l
   function tunnel(row: Row | undefined): [number, number] | null {
     if (!row || row.kind !== "static") return null;
     let a = -1, b = -1;
     row.s.forEach((q, i) => { if (cramped(q)) { if (a < 0) a = i; b = i; } });
+    const at = window.innerWidth > 700 ? row.s.map((q) => q.ch).join("").indexOf(TUNNEL_WORD) : -1;
+    if (at >= 0) {
+      a = a < 0 ? at + TUNNEL_FROM : Math.min(a, at + TUNNEL_FROM);
+      b = Math.max(b, at + TUNNEL_TO);
+    }
     return a < 0 ? null : [a, b];
   }
 
@@ -1972,6 +1995,9 @@
     svgHead.setAttribute("cx", hd.x.toFixed(1));
     svgHead.setAttribute("cy", hd.y.toFixed(1));
     svgHead.setAttribute("r", (Rh * bodyK).toFixed(1));
+    svgHole.setAttribute("cx", hd.x.toFixed(1));
+    svgHole.setAttribute("cy", hd.y.toFixed(1));
+    svgHole.setAttribute("r", (Rh * bodyK).toFixed(1));
     /* drawn bigger (the intro), the line thickens with him, but only
        partway: fully in step it'd turn into a marker drawing */
     const lineW = Math.max(1.6, H * 0.05) * (1 + (bodyK - 1) * 0.4);
@@ -2056,6 +2082,7 @@
     svgFar = layer.querySelector(".sm-far")!;
     svgNear = layer.querySelector(".sm-near")!;
     svgHead = layer.querySelector(".sm-head")!;
+    svgHole = layer.querySelector(".sm-head-hole")!;
     svgFx = layer.querySelector(".sm-fx")!;
     svgSay = layer.querySelector(".sm-say")!;
     svgFace = layer.querySelector(".sm-face")!;

@@ -44,7 +44,7 @@ Brutalist editorial: warm near-black, bone ink, one purple accent (`--acid`, nam
 | `--ink` | `#eae7de` | Body text (bone white) |
 | `--dim` / `--faint` | `#8f8c80` / `#55534a` | Subdued text tiers |
 | `--acid` | `#9b6dce` | The single accent colour |
-| `--pop` | `#ff7a3d` | The stick man's colour **only** (purple's complement). Not a second accent: don't use it anywhere else |
+| `--pop` | `#ff7a3d` | The stick man's colour (purple's complement). Not a second accent: beyond him it's used sparingly, only for the small arrow on a text link (`.arrow-pop`: back links, the projects page's "follow", the homepage's "let's connect" and its hover underline) and the keyboard focus ring (`:focus-visible`, global). Never for text, fills or rules at rest, and never on the many-row lists (projects, blog index) |
 | `--ok` / `--warn` / `--bad` | `#6fcf97` / `#f2994a` / `#eb5757` | Semantic status colours (plus `-rgb` triplet variants for building `rgba()` in JS) |
 | `--line` / `--line-strong` | white @ 11% / 26% | Hairline rules |
 | `--nav-height` | `64px` | Navbar height |
@@ -54,7 +54,7 @@ Legacy aliases (`--text`, `--muted`, `--accent`, `--border`, ...) map onto these
 
 Typography: **Archivo** (variable, `font-stretch: 112%`, weight ~740, lowercase) for display via the `.display` class; **Instrument Serif** italic for editorial asides (`.serif`); **JetBrains Mono** for micro-labels (`.m-label`, format `[ 1 / section name ]`) and for `.m-note` (the `//`-prefixed mono-italic aside). Signature interaction: list rows invert to acid background with black text on hover.
 
-Buttons (in `global.css`): `.btn-solid` (filled acid, inverts to outline on hover), `.btn-solid-invert` (acid outline, fills on hover — the pair used together in a group should match, not mix), `.btn-line` (neutral hairline). All arrows are the same inline SVG icon, which nudges right on hover via `.btn-solid svg`.
+Buttons (in `global.css`): `.btn-solid` (filled acid, inverts to outline on hover), `.btn-solid-invert` (acid outline, fills on hover — the pair used together in a group should match, not mix), `.btn-line` (neutral hairline). Every arrow on the site comes from `src/scripts/arrows.ts`: `arrow("right" | "left" | "up-right", size, classes)` for links and buttons, `chevron(...)` for control directions (snake d-pad, row hints). One style: thin straight strokes, square ends, sharp corners, 1.5px or size/8. Use it via `<Fragment set:html={...} />` in markup or as a string in scripts; never type arrow characters (→ ← ↗) into the UI. A button's arrow nudges right on hover via `.btn-solid svg`. The homepage hero has its own buttons instead (`.hbtn` in `index.astro`): hard offset shadow, pushed partway in on hover and flush on press, springing back on release (an `is-releasing` class the page script sets on pointerup).
 
 ## Architecture
 

@@ -1,31 +1,37 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StickMan from "../components/StickMan.astro";
-const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+import { arrow as mkArrow } from "../scripts/arrows";
+const arrow = mkArrow("right", 16);
+const arrowUp = mkArrow("up-right", 10);
 ---
 <BaseLayout title="Gosvindraj | Home" description="Hi, I'm Gosvindraj aka Gosh from Penang, Malaysia. I'm experimenting with AI and exploring the blockchain world." pageClass="home" hideFooter={true} hasIntro={true}>
 
   <section id="hero">
-    <p class="hero-eyebrow">hi, i'm gosh.</p>
+    <!-- the intro's peeking figure lives in "gosh" itself (all in em, so
+         it scales with the greeting): head behind the letters, cut off at
+         the x-height, fingers over the letter tops. hidden unless the
+         intro is playing. kept on one line: whitespace inside the span
+         would show as a space before the full stop -->
+    <p class="hero-eyebrow">hi, i'm <span class="gosh">gosh<svg class="peek-head" viewBox="0 0 1600 1300" aria-hidden="true"><circle cx="600" cy="400" r="200" /><circle class="eye" cx="540" cy="380" r="22" /><circle class="eye" cx="660" cy="380" r="22" /></svg><svg class="peek-hands" viewBox="0 0 1600 1300" aria-hidden="true"><path d="M290 368 L290 438" /><path d="M335 362 L335 444" /><path d="M380 368 L380 438" /><path d="M830 456 L830 526" /><path d="M875 450 L875 532" /><path d="M920 456 L920 526" /></svg></span>.</p>
     <h1 class="hero-display display">
       <span class="sr-only">Gosvindraj, a developer in Penang building AI and blockchain projects.</span>
       <span class="line-mask" aria-hidden="true"><span class="line">i specialize in</span></span>
       <span class="line-mask" aria-hidden="true"><span class="line"><span id="rot-word" class="acid">what's next.</span></span></span>
       <StickMan />
     </h1>
-    <p class="hero-bio">poking at the edges of AI and blockchain.</p>
+    <p class="hero-bio">poking at the edges of <span class="key">AI</span> and <span class="key">blockchain</span>.</p>
     <div class="hero-cta">
-      <a href="/projects" class="btn-solid btn-solid-invert">the work <Fragment set:html={arrow} /></a>
-      <a href="/about" class="btn-solid btn-solid-invert">the story <Fragment set:html={arrow} /></a>
+      <a href="/projects" class="hbtn hbtn-primary">the work <Fragment set:html={arrow} /></a>
+      <a href="/about" class="hbtn hbtn-secondary">the story <Fragment set:html={arrow} /></a>
     </div>
-    <a href="/connect" class="m-label hero-sayhi">let's connect <span class="hl">&#8599;</span></a>
+    <a href="/connect" class="hero-sayhi">let's connect <Fragment set:html={arrowUp} /></a>
 
-    <!-- the intro's stage. back: the figure and the wall that hides
-         his body, behind the greeting but over the headline (so he can
-         land on it). front: his fingers over the letters -->
+    <!-- the intro's stage, once he lets go of the peek: the whole
+         figure and the wall that hides his body, behind the greeting but
+         over the headline (so he can land on it) -->
     <svg id="ix-back" class="ix-layer" aria-hidden="true"></svg>
     <p id="ix-loading" aria-hidden="true">loading what's next&hellip;</p>
-    <svg id="ix-front" class="ix-layer" aria-hidden="true"></svg>
   </section>
 
   <!-- the chat button sits out the intro: hidden from the first paint
@@ -49,9 +55,12 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: clamp(1rem, 2.8vh, 1.9rem);
     padding: 2rem var(--gutter);
     text-align: center;
+    /* below the headline: two greys of its own, a little brighter
+       than --dim and between the two hairline tokens */
+    --hero-muted: #a19d94;
+    --hero-faint: #3a3833;
   }
 
   .hero-eyebrow {
@@ -72,6 +81,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
   .hero-display {
     position: relative;
     align-self: stretch;
+    margin-top: clamp(1rem, 2.8vh, 1.9rem);
     font-size: clamp(2.1rem, min(7.4vw, 15vh), 7.75rem);
     display: flex;
     flex-direction: column;
@@ -92,18 +102,151 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
 
   #rot-word { display: inline-block; }
 
+  /* the spacing below the headline is in px, shrinking only on short
+     screens so the whole hero still fits one */
   .hero-bio {
-    font-size: clamp(0.95rem, min(1.4vw, 2.2vh), 1.05rem);
-    line-height: 1.8;
-    color: var(--dim);
+    margin-top: min(44px, 5.5dvh);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 21px;
+    line-height: 1.5;
+    color: var(--hero-muted);
+  }
+  .hero-bio .key { color: var(--ink); }
+
+  .hero-cta {
+    margin-top: min(44px, 5.5dvh);
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
-  .hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+  /* hard-shadow buttons: the shadow is a base the button sits on.
+     hover pushes it partway in, a press all the way down (only
+     transform and box-shadow move, so nothing around it shifts). at
+     rest the shadows are dark and tonal, so the buttons don't outshine
+     the headline; the bright colour comes in only on interaction */
+  .hbtn {
+    --ease: cubic-bezier(0.3, 0.7, 0.4, 1);
+    --off: 6px;   /* the shadow's offset at rest */
+    --push: 2px;  /* how far hover pushes the button into it */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px 32px;
+    border: 2px solid;
+    border-radius: 0;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transform: translate(0, 0);
+    box-shadow: var(--off) var(--off) 0 var(--base);
+    transition: transform 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hbtn :global(svg) { flex-shrink: 0; transition: transform 140ms var(--ease); }
+  .hbtn-primary {
+    --base: #3b2a57;   /* deep purple */
+    --lit: color-mix(in srgb, var(--acid) 85%, white);
+    background: var(--acid);
+    border-color: var(--acid);
+    color: var(--bg);
+  }
+  .hbtn-secondary {
+    --base: #2a2925;   /* dark grey */
+    background: var(--bg);
+    border-color: var(--dim);
+    color: var(--ink);
+  }
 
-  .hero-sayhi { transition: color var(--transition); }
-  .hero-sayhi .hl { display: inline-block; color: inherit; transition: transform var(--transition); }
-  @media (hover: hover) { .hero-sayhi:hover { color: var(--acid); } }
-  @media (hover: hover) { .hero-sayhi:hover .hl { transform: translate(0.12em, -0.12em); } }
+  /* lit: hover, keyboard focus, and the press (on touch, the press is
+     the only time it lights up, so the colour flashes as it goes down) */
+  @media (hover: hover) {
+    .hbtn:hover { transform: translate(var(--push), var(--push)); box-shadow: calc(var(--off) - var(--push)) calc(var(--off) - var(--push)) 0 var(--base); }
+    .hbtn:hover :global(svg) { transform: translateX(3px); }
+    .hbtn-primary:hover { --base: var(--ink); background: var(--lit); border-color: var(--lit); }
+    .hbtn-secondary:hover { --base: var(--acid); border-color: var(--ink); }
+  }
+  .hbtn:focus-visible {
+    outline: 2px solid var(--pop);
+    outline-offset: 4px;
+    transform: translate(var(--push), var(--push));
+    box-shadow: calc(var(--off) - var(--push)) calc(var(--off) - var(--push)) 0 var(--base);
+  }
+  .hbtn:focus-visible :global(svg) { transform: translateX(3px); }
+  .hbtn-primary:focus-visible, .hbtn-primary:active { --base: var(--ink); background: var(--lit); border-color: var(--lit); }
+  .hbtn-secondary:focus-visible, .hbtn-secondary:active { --base: var(--acid); border-color: var(--ink); }
+  /* let go: a springy return (the class is set for a moment on
+     pointerup, by the page script) */
+  .hbtn.is-releasing {
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  /* pressed flush onto the base. after the release rule, so a second
+     press inside the spring still goes down quickly */
+  .hbtn:active {
+    transform: translate(var(--off), var(--off));
+    box-shadow: 0 0 0 var(--base);
+    transition-duration: 60ms;
+    transition-timing-function: ease-out;
+  }
+
+  .hero-sayhi {
+    position: relative;
+    margin-top: min(40px, 5dvh);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--hero-muted);
+    border-bottom: 1px solid var(--hero-faint);
+    transition: color 220ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* the orange line, drawn in over the grey one */
+  .hero-sayhi::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: var(--pop);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 220ms ease-out;
+  }
+  /* a taller tap area (44px) than it looks */
+  .hero-sayhi::before { content: ""; position: absolute; inset: -5px 0; }
+  .hero-sayhi :global(svg) { color: var(--pop); transition: transform 220ms ease-out; }
+  @media (hover: hover) {
+    .hero-sayhi:hover { color: var(--ink); }
+    .hero-sayhi:hover::after { transform: scaleX(1); }
+    .hero-sayhi:hover :global(svg) { transform: translate(2px, -2px); }
+  }
+  .hero-sayhi:focus-visible { color: var(--ink); outline: 2px solid var(--pop); outline-offset: 4px; }
+  .hero-sayhi:focus-visible::after { transform: scaleX(1); }
+  .hero-sayhi:focus-visible :global(svg) { transform: translate(2px, -2px); }
+  .hero-sayhi:active { color: var(--pop); }
+  .hero-sayhi:active :global(svg) { transform: translate(3px, -3px); }
+
+  /* colours and shadow sizes stay, the movement goes */
+  @media (prefers-reduced-motion: reduce) {
+    .hbtn, .hbtn :global(svg), .hero-sayhi, .hero-sayhi::after, .hero-sayhi :global(svg) { transition: none !important; }
+    .hbtn, .hbtn :global(svg), .hero-sayhi :global(svg) { transform: none !important; }
+  }
 
   @media (max-width: 700px) {
     /* on phones the headline is sized from the screen width, so line 1
@@ -114,15 +257,48 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
        it sane in landscape */
     .hero-display { font-size: min(calc((100vw - 2 * var(--gutter)) / 7.6), 12dvh); }
     .hero-eyebrow { font-size: 1.7rem; }
-    .hero-bio { font-size: 1rem; }
-    .hero-cta a { justify-content: center; padding: 0.8rem 1.6rem; }
+  }
+
+  @media (max-width: 559px) {
+    .hero-cta { flex-direction: column; align-items: center; gap: 20px; align-self: stretch; }
+    .hbtn { --off: 4px; --push: 1px; width: 100%; max-width: 280px; padding: 16px 24px; }
   }
 
   /* ── the intro ── */
-  /* the greeting is stacked between the two layers: figure and wall
-     behind it, fingers in front. transform-origin 0 0 keeps the FLIP
-     maths simple: screen = rest position + translate + local * scale */
+  /* the greeting sits over the figure's layer. transform-origin 0 0
+     keeps the FLIP maths simple: screen = rest position + translate +
+     local * scale */
   .hero-eyebrow { position: relative; z-index: 3; transform-origin: 0 0; }
+
+  /* the peek, inside "gosh". the viewBox is 1000 units to the em, from
+     the top of the span's box (the font's ascent, 0.99em above the
+     baseline). stacked: head, letters, fingers. the head is cut off at
+     the x-height by a clip (0.48em, rising to 0.455em across its left
+     half, so that side stops level with the top of the g instead of
+     running on down beside it), not by painting a wall over it:
+     paint would black out the headline wherever the greeting crosses
+     it on its way into the hero */
+  .gosh { position: relative; z-index: 0; }
+  .peek-head, .peek-hands {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1.6em;
+    height: 1.3em;
+    overflow: visible;
+    fill: none;
+    stroke: var(--pop);
+    stroke-width: 32;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .peek-head { z-index: -1; clip-path: polygon(0 0, 1.6em 0, 1.6em 0.48em, 0.8em 0.48em, 0.4em 0.455em, 0 0.455em); }
+  .peek-head .eye { fill: var(--pop); stroke: none; }
+  .peek-hands { z-index: 1; }
+  .hero-eyebrow.peek-head-on .peek-head,
+  .hero-eyebrow.peek-hands-on .peek-hands { display: block; }
 
   .ix-layer {
     position: fixed;
@@ -133,7 +309,6 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     pointer-events: none;
   }
   #ix-back { z-index: 2; }
-  #ix-front { z-index: 4; }
 
   .ix-layer :global(.ix-line) {
     fill: none;
@@ -193,17 +368,6 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
   const REST_IN = { at: 3.05, dur: 0.5 };          // bio, buttons, link
   const LOADER_FS = 184;        // the greeting's size on the loader, desktop
 
-  /* ── Instrument Serif italic, from the font file (per 1000 em):
-     advance and ink edges of the glyphs he holds on to. ink top of the
-     x-height letters is 516, the g's ear goes up to 598, descenders
-     reach -216. the italic leans 13°, so a letter's top sits right of
-     its middle. used instead of canvas measurements, which some
-     browsers get wrong ── */
-  const SERIF = {
-    g: { adv: 401 }, o: { adv: 414, minX: 20, maxX: 393 }, s: { adv: 302 },
-    xTop: 516, desc: 216, slant: Math.tan((13 * Math.PI) / 180),
-  };
-
   const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
   const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
   const inOut = (u: number) => { const c = clamp(u, 0, 1); return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2; };
@@ -223,10 +387,37 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     const lines = Array.from(hero.querySelectorAll<HTMLElement>(".line"));
     const rest = Array.from(hero.querySelectorAll<HTMLElement>(".hero-bio, .hero-cta, .hero-sayhi"));
     const back = document.getElementById("ix-back") as unknown as SVGSVGElement;
-    const front = document.getElementById("ix-front") as unknown as SVGSVGElement;
+    const peekEyes = Array.from(brow.querySelectorAll<SVGCircleElement>(".peek-head .eye"));
     const loading = document.getElementById("ix-loading")!;
     const nav = document.getElementById("site-nav");
     const rotWord = document.getElementById("rot-word");
+
+    /* the greeting's and the headline's fonts, actually loaded. fonts.ready
+       alone isn't enough: it resolves at once if nothing has asked for a
+       font yet, which on iOS can be the case this early, and the loader
+       would be measured in the fallback font (his head lands in the
+       wrong place until the next measure) */
+    const fontsLoaded = () => {
+      const spec = (el: Element) => { const cs = getComputedStyle(el); return `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; };
+      return Promise.all([
+        document.fonts.load(spec(brow), brow.textContent ?? ""),
+        document.fonts.load(spec(lines[0]), lines[0].textContent ?? ""),
+      ]).catch(() => {}).then(() => document.fonts.ready);
+    };
+
+    /* the buttons spring back when let go. the touchstart listener is
+       what lets iOS show :active (the press) on a tap */
+    hero.querySelectorAll<HTMLElement>(".hbtn").forEach((b) => {
+      let off: ReturnType<typeof setTimeout> | undefined;
+      const release = () => {
+        b.classList.add("is-releasing");
+        clearTimeout(off);
+        off = setTimeout(() => b.classList.remove("is-releasing"), 200);
+      };
+      b.addEventListener("pointerup", release);
+      b.addEventListener("pointercancel", release);
+      b.addEventListener("touchstart", () => {}, { passive: true });
+    });
 
     /* word rotator (skipped for reduced motion). tells the stick man
        when a word leaves and when the next one has landed */
@@ -293,10 +484,10 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
        1), and line 1's letters (in viewport px) */
     type Geo = {
       B: DOMRect; fs: number;
-      head: Pt; r: number; handL: Pt; handR: Pt;
-      wallTop: number;
-      U0: number;             // his size at scale 1 (in the greeting's px)
-      Hf: number; sw: number; // his size and line width in the hero
+      head: Pt; handL: Pt; handR: Pt;
+      wallTop: number; wallL: Pt; wallR: Pt; // the x-height cut: lowest, and where it slants
+      U0: number; sw0: number; // his size and line width as the peek draws him, at scale 1
+      Hf: number; sw: number;  // his size and line width as the stick man draws him
       line1: Glyph[];
       S: number; tx0: number; ty0: number; // the loader transform
     };
@@ -309,29 +500,18 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       [brow, ...masks].forEach((el) => { el.style.transform = "none"; });
 
       const B = brow.getBoundingClientRect();
-      const cs = getComputedStyle(brow);
-      const fs = parseFloat(cs.fontSize);
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const fs = parseFloat(getComputedStyle(brow).fontSize);
 
-      /* the letters of "gosh" in the greeting */
-      const text = brow.firstChild as Text;
-      const at = (text.textContent ?? "").indexOf("gosh");
-      const range = document.createRange();
-      const box = (i: number) => { range.setStart(text, at + i); range.setEnd(text, at + i + 1); return range.getClientRects()[0]; };
-      const g = box(0), o = box(1), s = box(2);
-      const m = ctx.measureText("o");
-      const base = o.top + (m.fontBoundingBoxAscent || fs * 0.99) - B.top;
-      const em = fs / 1000;
-      const xTop = base - SERIF.xTop * em;
-
-      /* his head behind the o, centred on the o's top (right of its
-         middle, it leans), showing only above the x-height */
-      const oMid = (SERIF.o.minX + SERIF.o.maxX) / 2 + SERIF.slant * (SERIF.xTop / 2) * 0.6;
-      const r = 0.17 * fs;
-      const head = { x: o.left - B.left + oMid * em, y: xTop - 0.2 * r };
-      /* hands over the top of the g (its right side) and the s (its left) */
-      const handL = { x: g.left - B.left + 0.72 * SERIF.g.adv * em, y: xTop };
-      const handR = { x: s.left - B.left + 0.36 * SERIF.s.adv * em + SERIF.slant * 0.05 * fs, y: xTop };
+      /* the peek's own coordinates (1000 to the em, from the top left of
+         "gosh"'s box), in the greeting's px: his head centre, the middle
+         of each hand's middle finger, the x-height */
+      const G = brow.querySelector<HTMLElement>(".gosh")!.getBoundingClientRect();
+      const u = fs / 1000;
+      const pt = (x: number, y: number): Pt => ({ x: G.left - B.left + x * u, y: G.top - B.top + y * u });
+      const head = pt(600, 400);
+      const handL = pt(335, 403), handR = pt(875, 491);
+      const wallTop = pt(0, 480).y;
+      const wallL = pt(400, 455), wallR = pt(800, 480); // as the peek's clip
 
       const line1 = measureLine1();
       const Hf = Math.max(8, parseFloat(getComputedStyle(lines[0]).fontSize) * 0.42);
@@ -343,10 +523,10 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       const ty0 = vh * 0.45 - B.top - (B.height * S) / 2;
 
       geo = {
-        B, fs, head, r, handL, handR,
-        wallTop: xTop,
-        /* his head is 0.15 of his height, as drawn facing you */
-        U0: r / 0.15,
+        B, fs, head, handL, handR, wallTop, wallL, wallR,
+        /* the peek's head has a radius of 200 units, and facing you his
+           head is 0.15 of his height; its line is 32 units */
+        U0: (200 * u) / 0.15, sw0: 32 * u,
         Hf, sw: Math.max(1.6, Hf * 0.05),
         line1, S, tx0, ty0,
       };
@@ -432,8 +612,11 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     wallMask.append(everything, wall);
     defs.append(wallMask);
     fig.setAttribute("mask", "url(#ix-wall-mask)");
-    const fingers = document.createElementNS(NS, "path");
-    fingers.setAttribute("class", "ix-line");
+    const setLine = (w: number) => {
+      body.setAttribute("stroke-width", w.toFixed(2));
+      headEl.setAttribute("stroke-width", w.toFixed(2));
+      mouth.setAttribute("stroke-width", (w * 0.8).toFixed(2));
+    };
 
     type Frame = {
       U: number;                 // his height, px
@@ -483,7 +666,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       /* the face, in head units, tilted with him */
       const hp = (u: number, v: number): Pt => ({ x: head.x + (u * cr - v * sr) * R, y: head.y + (u * sr + v * cr) * R });
       eyes.forEach((e, i) => {
-        const c = hp((i ? 0.3 : -0.3) + fr.eye.dx, -0.12);
+        const c = hp((i ? 0.3 : -0.3) + fr.eye.dx, -0.1);
         e.setAttribute("cx", c.x.toFixed(1));
         e.setAttribute("cy", c.y.toFixed(1));
         e.setAttribute("rx", (fr.eye.r * R).toFixed(2));
@@ -502,7 +685,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     /* ── reduced motion: no loader, no fall. the hero as is, with him
        standing on the line 1 letter under the o of "gosh" ── */
     if (reduced) {
-      document.fonts.ready.then(() => {
+      fontsLoaded().then(() => {
         if (!hero.isConnected) return;
         measure();
         const x = geo.B.left + geo.head.x;
@@ -554,15 +737,12 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
     const DIM = rootCs.getPropertyValue("--dim").trim() || "#8f8c80";
     const colour = gsap.utils.interpolate(INK, DIM);
 
-    document.fonts.ready.then(() => {
+    fontsLoaded().then(() => {
       if (!hero.isConnected) return;
       measure();
       back.append(defs, fig);
-      front.append(fingers);
-      body.setAttribute("stroke-width", geo.sw.toFixed(2));
-      mouth.setAttribute("stroke-width", (geo.sw * 0.8).toFixed(2));
-      fingers.setAttribute("stroke-width", geo.sw.toFixed(2));
-      headEl.setAttribute("stroke-width", geo.sw.toFixed(2));
+      fig.style.display = "none"; // the peek in "gosh" stands in for him until he lets go
+      brow.classList.add("peek-head-on", "peek-hands-on");
       brow.style.color = INK;
       /* on the loader before it's ever painted where it rests */
       const f0 = flip(0);
@@ -572,7 +752,12 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       /* a resize while he's peeking: lay the loader out again */
       const onResize = () => { if (t < T_LIFT) measure(); };
       window.addEventListener("resize", onResize);
-      document.addEventListener("astro:before-swap", () => window.removeEventListener("resize", onResize), { once: true });
+      /* and if a font still swaps in after all, the letters move: follow them */
+      document.fonts.addEventListener("loadingdone", onResize);
+      document.addEventListener("astro:before-swap", () => {
+        window.removeEventListener("resize", onResize);
+        document.fonts.removeEventListener("loadingdone", onResize);
+      }, { once: true });
 
       let t = 0, last = performance.now();
 
@@ -589,8 +774,8 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
          g and the s, all following the greeting */
       function hanging(tt: number) {
         const f = flip(tt);
-        /* big on the loader, his hero size by the time the greeting lands */
-        const U = lerp(geo.U0 * geo.S, geo.Hf, f.p);
+        /* the peek's size, scaled with the greeting */
+        const U = geo.U0 * f.s;
         const head = onScreen(f, geo.head);
         const hands: [Pt, Pt] = [onScreen(f, geo.handL), onScreen(f, geo.handR)];
         return { f, U, head, hands };
@@ -634,19 +819,6 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
           eye: { dx: 0, r: eyeR(tt) }, mouth: 0, faceA: 1,
         };
       }
-      /* three fingers over the top of each letter he holds */
-      function drawFingers(tt: number, a: number) {
-        const h = hanging(tt);
-        /* at his hero size the three merge into one small square, so
-           they get shorter, closer and thinner as he shrinks */
-        const k = lerp(1, 0.7, h.f.p);
-        const len = 0.075 * h.U * k, gap = 0.032 * h.U * k;
-        fingers.setAttribute("stroke-width", (geo.sw * lerp(1, 0.8, h.f.p)).toFixed(2));
-        fingers.setAttribute("opacity", a.toFixed(2));
-        fingers.setAttribute("d", a <= 0.01 ? "" : h.hands.map((p) => [-1, 0, 1].map((k) =>
-          `M${(p.x + k * gap).toFixed(1)} ${(p.y - 0.3 * len).toFixed(1)}V${(p.y + 0.7 * len).toFixed(1)}`).join("")).join(""));
-      }
-
       const frame = (now: number) => {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
@@ -687,28 +859,35 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
            lifted; the pull and the launch bring the rest of him over it.
            it goes once his feet have cleared it, before he comes back
            down past the letters */
-        const wallTop = onScreen(f, { x: 0, y: geo.wallTop }).y + geo.sw * 0.6;
-        if (!wallGone) wall.setAttribute("d", `M-10000 ${wallTop.toFixed(1)}H10000V${(wallTop + 20000).toFixed(1)}H-10000Z`);
+        const wl = onScreen(f, geo.wallL), wr = onScreen(f, geo.wallR);
+        if (!wallGone) wall.setAttribute("d",
+          `M-10000 ${wl.y.toFixed(1)}H${wl.x.toFixed(1)}L${wr.x.toFixed(1)} ${wr.y.toFixed(1)}H10000V${(wr.y + 20000).toFixed(1)}H-10000Z`);
 
         if (t < T_REL) {
-          /* ── peek, then the lift ── */
-          const h = hanging(t);
-          /* eyes: a glance left, then right, then back; wide once he's lifted */
+          /* ── peek, then the lift: the figure in "gosh" (it moves and
+             scales with the greeting by itself). eyes: a glance left,
+             then right, then back; wide once he's lifted. in its units,
+             the head's radius is 200 ── */
           const dx = t < 0.9 ? 0 : t < 1.5 ? -0.13 * smooth((t - 0.9) / 0.18) : t < 2.1 ? lerp(-0.13, 0.13, smooth((t - 1.5) / 0.2)) : 0.13 * (1 - smooth((t - 2.1) / 0.18));
-          draw({
-            U: h.U, anchor: "head", at: h.head, pose: hangPose(t), hk: 1.5,
-            hands: h.hands, handsMix: 1,
-            eye: { dx, r: eyeR(t) }, mouth: 0, faceA: 1,
+          peekEyes.forEach((e, i) => {
+            e.setAttribute("cx", (600 + ((i ? 0.3 : -0.3) + dx) * 200).toFixed(1));
+            e.setAttribute("r", (eyeR(t) * 200).toFixed(1));
           });
-          drawFingers(t, 1);
+          fig.style.display = "none";
+          brow.classList.add("peek-head-on", "peek-hands-on");
         } else if (t < T_GO) {
-          /* ── the pull ── */
+          /* ── the pull: he lets go of the peek. the whole figure takes
+             over at the same head position, size and line, his hands
+             still on the letters (the peek's fingers stay) ── */
+          brow.classList.remove("peek-head-on");
+          fig.style.display = "";
+          setLine(geo.sw0);
           draw(pullFrame(t));
-          drawFingers(t, 1);
         } else {
           if (!fall) {
             /* ── he springs off. where is he, and which letter is under him? ── */
-            drawFingers(T_GO, 0);
+            brow.classList.remove("peek-head-on", "peek-hands-on");
+            fig.style.display = "";
             measure(); // the layout may have changed since the loader
             const at = draw(pullFrame(T_GO)).feet;
             const top = onScreen(flip(T_GO), { x: 0, y: geo.wallTop }).y;
@@ -728,7 +907,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
             const dx = landX - at.x;
             fall = {
               x0: at.x, y0: at.y, vx: dx / T, vy0, g, T,
-              U0: geo.Hf, dir: Math.abs(dx) > 2 ? Math.sign(dx) : 1, target: glyph.top, landX,
+              U0: geo.U0, dir: Math.abs(dx) > 2 ? Math.sign(dx) : 1, target: glyph.top, landX,
               hands: hanging(T_GO).hands, pose: pullFrame(T_GO).pose,
             };
           }
@@ -748,8 +927,10 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
             const st = Math.sin(Math.PI * clamp(ft / 0.2, 0, 1));
             /* his hands push off the letters in the first moment */
             const hold = 1 - smooth(ft / 0.08);
+            /* from the peek's size and line to the stick man's */
+            setLine(lerp(geo.sw0, geo.sw, smooth(u)));
             draw({
-              U: geo.Hf, anchor: "feet", at: { x, y }, pose, hk: lerp(1.5, 1, smooth(u)), rot,
+              U: lerp(F.U0, geo.Hf, smooth(u)), anchor: "feet", at: { x, y }, pose, hk: lerp(1.5, 1, smooth(u)), rot,
               hands: F.hands, handsMix: hold,
               squash: [1 - 0.08 * st, 1 + 0.12 * st],
               eye: { dx: 0, r: eyeR(t) }, mouth: smooth(ft / 0.1), faceA: 1,
@@ -774,6 +955,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
               sx = lerp(1.1, 1, out3(u)) - over * 0.5;
             }
             const settle = smooth(lt / (SQUASH + REBOUND));
+            setLine(geo.sw);
             draw({
               U: geo.Hf, anchor: "feet", at: { x: F.landX, y: F.target }, pose: mixPose(POSE.fall, POSE.stand, settle), hk: 1,
               squash: [sx, sy], eye: { dx: 0, r: eyeR(t) }, mouth: 1 - settle, faceA: 1 - settle,
@@ -781,6 +963,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
             if (!handed && lt >= SQUASH + REBOUND) {
               handed = true;
               fig.remove();
+              brow.classList.remove("peek-head-on", "peek-hands-on");
               wall.remove();
               document.dispatchEvent(new CustomEvent("stickman:place", { detail: { x: F.landX, y: F.target } }));
               /* the page is the hero now: clear the intro's inline styles */

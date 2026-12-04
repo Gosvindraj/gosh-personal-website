@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 ---
 <BaseLayout title="Gosvindraj | Snake Game" description="Classic 2D snake built with vanilla JS and a canvas. Arrow keys, swipe, or d-pad.">
   <section id="project-snake">
@@ -13,7 +14,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           move with the arrow keys or by swiping. eat the food and avoid the
           walls and your own tail.
         </p>
-        <a href="/projects" class="back-link m-label">&larr; all projects</a>
+        <a href="/projects" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
       </div>
 
       <div class="game-wrap">
@@ -27,18 +28,18 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <div class="dpad-row" id="dpad-row">
           <div class="dpad-side dpad-side-left" id="dpad-left-group">
             <button class="dpad-btn" id="dpad-up" aria-label="Up">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              <Fragment set:html={chevron("up", 14)} />
             </button>
             <button class="dpad-btn" id="dpad-down" aria-label="Down">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              <Fragment set:html={chevron("down", 14)} />
             </button>
           </div>
           <div class="dpad-side dpad-side-right" id="dpad-right-group">
             <button class="dpad-btn" id="dpad-left" aria-label="Left">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <Fragment set:html={chevron("left", 14)} />
             </button>
             <button class="dpad-btn" id="dpad-right" aria-label="Right">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              <Fragment set:html={chevron("right", 14)} />
             </button>
           </div>
         </div>

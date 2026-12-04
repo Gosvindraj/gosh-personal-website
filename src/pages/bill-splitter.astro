@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 
 const botUrl = "https://t.me/bayarakuwoi_bot";
 const botRepoUrl = "https://github.com/Gosvindraj/bill-splitter-bot";
@@ -57,7 +58,7 @@ const steps = [
           it isn't on the App Store. for now it only runs as a development
           build on my phone.
         </p>
-        <a href="/projects" class="back-link m-label">&larr; all projects</a>
+        <a href="/projects" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
       </div>
 
       <div class="bill-wrap" data-reveal data-reveal-delay="0.15">
@@ -80,7 +81,7 @@ const steps = [
                   only i can use it now, but the code is public.
                 </p>
               </div>
-              <a href={botRepoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert note-link">read the code <span aria-hidden="true">&#8599;</span></a>
+              <a href={botRepoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert note-link">read the code <Fragment set:html={arrow("up-right", 12)} /></a>
             </div>
             <figcaption class="m-label shot-cap">7 / before the app</figcaption>
           </figure>
@@ -107,7 +108,7 @@ const steps = [
         </div>
       ))}
     </div>
-    <a href="/projects" class="back-link back-link-bottom m-label" data-reveal>&larr; all projects</a>
+    <a href="/projects" class="back-link back-link-bottom m-label" data-reveal><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
   </section>
 
 </BaseLayout>

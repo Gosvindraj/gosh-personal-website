@@ -436,7 +436,8 @@ export default function ChatBot() {
             }}
           >
             send
-            <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            {/* the site's arrow (src/scripts/arrows.ts), as JSX */}
+            <svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.18" strokeLinecap="square" strokeLinejoin="miter"><path d="M1.5 8h12M9 3.5 13.5 8 9 12.5"/></svg>
           </button>
         </div>
       </div>
