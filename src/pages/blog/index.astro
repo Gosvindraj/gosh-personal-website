@@ -17,7 +17,7 @@ function readMinutes(body: string | undefined) {
 ---
 <BaseLayout title="Gosvindraj | Blog" description="Gosvindraj's blog: opinions and things I'm thinking through, written without AI.">
 
-  <section id="blog-head">
+  <section id="blog-head" data-hero>
     <div class="bh-top">
       <span class="m-label"><span class="lb">[</span> writing <span class="lb">/</span> blog <span class="lb">]</span></span>
       <span class="m-label">{posts.length} {posts.length === 1 ? "entry" : "entries"}</span>
@@ -36,7 +36,7 @@ function readMinutes(body: string | undefined) {
 
   <section class="sec sec-ghosted" id="blog-list">
     <span class="sec-ghost display" aria-hidden="true">entries</span>
-    <div class="post-list">
+    <div class="post-list" data-hero-rule>
       {posts.map((post, i) => (
         <a href={`/blog/${post.id}`} class="post-row" data-reveal>
           <div class="post-meta">

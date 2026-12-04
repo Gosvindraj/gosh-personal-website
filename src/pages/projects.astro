@@ -70,7 +70,7 @@ const projects = [
 ---
 <BaseLayout title="Gosvindraj | Projects" description="Things Gosvindraj made: an AI bill splitter, an expense tracker, Telegram bots, an AI news agent, crypto tools and a snake game.">
 
-  <section id="projects-head">
+  <section id="projects-head" data-hero>
     <div class="ph-top">
       <span class="m-label"><span class="lb">[</span> work <span class="lb">/</span> index <span class="lb">]</span></span>
       <span class="m-label">{projects.length} projects</span>
@@ -89,7 +89,7 @@ const projects = [
 
   <section class="sec sec-ghosted" id="projects-list">
     <span class="sec-ghost display" aria-hidden="true">built</span>
-    <div class="proj-list">
+    <div class="proj-list" data-hero-rule>
       {projects.map((p) => (
         <a href={p.href} class="proj-row" data-reveal>
           <span class="proj-index">{p.index}</span>

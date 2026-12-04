@@ -79,6 +79,16 @@ const links = [
      swipe, ios back swipe) pop that entry to CLOSE the menu instead
      of navigating away or leaving the site. */
   let pushedState = false;
+  /* set just before we call history.back() ourselves, so the popstate
+     it triggers is recognised as ours */
+  let unwinding = false;
+  /* the router's state for the entry the menu was opened on. while the
+     menu is open that entry holds null instead: astro's router ignores
+     a popstate whose state is null, so returning to it (close button,
+     escape, back gesture) can't make the router re-render the page and
+     replay its entrance, whatever order the browser runs listeners in.
+     it's put back as soon as we land there */
+  let baseState: unknown = null;
 
   function openMenu() {
     const overlay = document.getElementById("nav-overlay");
@@ -86,7 +96,9 @@ const links = [
     if (!overlay || !toggle) return;
     menuOpen = true;
     if (!pushedState) {
-      history.pushState({ navMenuOpen: true }, "");
+      baseState = history.state;
+      history.replaceState(null, "");
+      history.pushState(baseState, "");
       pushedState = true;
     }
     gsap.killTweensOf(overlay);
@@ -132,7 +144,10 @@ const links = [
        real navigation supersede it. */
     if (pushedState) {
       pushedState = false;
-      if (!viaPop && !navigating) history.back();
+      if (!viaPop && !navigating) {
+        unwinding = true;
+        history.back();
+      }
     }
     gsap.killTweensOf(overlay);
     if (reduced || instant) {
@@ -161,10 +176,22 @@ const links = [
 
   /* back gesture / back button while the menu is open: the throwaway
      entry we pushed on open has just been popped, so close the menu
-     and stay on the current page (don't navigate away). */
-  window.addEventListener("popstate", () => {
+     and stay on the current page (don't navigate away).
+     every pop that only moves off the menu's entry is swallowed
+     before astro's router sees it: the router treats any popstate as a
+     back/forward navigation and re-renders the page, which replayed
+     the page's entrance animations whenever the menu closed. capture
+     phase, so this runs before the router's own window listener. */
+  window.addEventListener("popstate", (e) => {
+    /* only pops that stay on this page. a menu entry left behind by
+       tapping a nav link belongs to the previous page, so a later back
+       onto it must still reach the router */
+    if (!unwinding && !menuOpen) return;
+    e.stopImmediatePropagation();
+    unwinding = false;
+    if (history.state === null && baseState !== null) history.replaceState(baseState, "");
     if (menuOpen) closeMenu(true, true);
-  });
+  }, true);
 
   /* ── desktop link roll hover ───────────────── */
   document.querySelectorAll<HTMLElement>(".nav-links a").forEach((link) => {
