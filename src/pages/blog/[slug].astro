@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../../scripts/arrows";
 import { getCollection, getEntry, render } from "astro:content";
 
 export async function getStaticPaths() {
@@ -59,7 +60,7 @@ const tags = (post.data.tags ?? []).filter(Boolean);
   <article id="post">
     <div class="post-inner">
       <header class="post-header">
-        <a href="/blog" class="back-link m-label">&larr; all entries</a>
+        <a href="/blog" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all entries</a>
 
         <div class="post-meta m-label">
           <span class="hl">entry {entryNum}</span>
@@ -91,20 +92,20 @@ const tags = (post.data.tags ?? []).filter(Boolean);
             <a href={`/blog/${newer.id}`} class="pn-row">
               <span class="pn-label m-label">newer</span>
               <span class="pn-title">{newer.data.title.toLowerCase()}</span>
-              <span class="pn-arrow" aria-hidden="true">&#8599;</span>
+              <Fragment set:html={arrow("up-right", 14, "pn-arrow")} />
             </a>
           )}
           {older && (
             <a href={`/blog/${older.id}`} class="pn-row">
               <span class="pn-label m-label">older</span>
               <span class="pn-title">{older.data.title.toLowerCase()}</span>
-              <span class="pn-arrow" aria-hidden="true">&#8599;</span>
+              <Fragment set:html={arrow("up-right", 14, "pn-arrow")} />
             </a>
           )}
           <a href="/blog" class="pn-row">
             <span class="pn-label m-label">index</span>
             <span class="pn-title">all entries</span>
-            <span class="pn-arrow" aria-hidden="true">&#8599;</span>
+            <Fragment set:html={arrow("up-right", 14, "pn-arrow")} />
           </a>
         </nav>
       </footer>
@@ -299,7 +300,7 @@ const tags = (post.data.tags ?? []).filter(Boolean);
     transition: color 0.25s ease;
   }
 
-  .pn-arrow {
+  :global(.pn-arrow) {
     font-size: 1.1rem;
     color: var(--faint);
     justify-self: end;
@@ -309,7 +310,7 @@ const tags = (post.data.tags ?? []).filter(Boolean);
   @media (hover: hover) { .pn-row:hover { background: var(--acid); padding-left: 1.1rem; } }
   @media (hover: hover) { .pn-row:hover .pn-title,
   .pn-row:hover .pn-label { color: var(--bg); } }
-  @media (hover: hover) { .pn-row:hover .pn-arrow { color: var(--bg); transform: translate(3px, -3px); } }
+  @media (hover: hover) { .pn-row:hover :global(.pn-arrow) { color: var(--bg); transform: translate(3px, -3px); } }
 </style>
 
 <script>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 ---
 <BaseLayout title="Gosvindraj | BTC Price in MYR" description="Live bitcoin price in ringgit: BTC/USD plus the USD/MYR rate, converted on the spot with a 7-day sparkline.">
   <section id="project-crypto">
@@ -13,7 +14,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           current USD to MYR exchange rate, then converts it to ringgit.
           nothing is cached, so every fetch is fresh.
         </p>
-        <a href="/projects" class="back-link m-label">&larr; all projects</a>
+        <a href="/projects" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
       </div>
 
       <div class="crypto-wrap">
@@ -70,7 +71,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <div class="card-actions" id="card-actions">
             <button id="fetch-btn" type="button">
               <span id="btn-text">fetch live price</span>
-              <svg aria-hidden="true" id="btn-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <Fragment set:html={arrow("right", 12)} />
             </button>
           </div>
 
@@ -253,9 +254,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     transition: color var(--transition), border-color var(--transition), background var(--transition);
   }
 
-  #fetch-btn svg { transition: transform var(--transition); }
+  #fetch-btn :global(svg) { transition: transform var(--transition); }
   @media (hover: hover) { #fetch-btn:hover { color: #f7931a; border-color: rgba(247, 147, 26, 0.7); background: rgba(247, 147, 26, 0.07); } }
-  @media (hover: hover) { #fetch-btn:hover svg { transform: translateX(4px); } }
+  @media (hover: hover) { #fetch-btn:hover :global(svg) { transform: translateX(4px); } }
   #fetch-btn:disabled { opacity: 0.45; }
 
   .val-high { color: var(--ok); }

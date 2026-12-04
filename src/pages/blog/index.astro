@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../../scripts/arrows";
 import { getCollection } from "astro:content";
 
 const posts = (await getCollection("blog")).sort(
@@ -51,7 +52,7 @@ function readMinutes(body: string | undefined) {
             <h2 class="post-title">{post.data.title.toLowerCase()}</h2>
             {post.data.description && <p class="post-desc">{post.data.description}</p>}
           </div>
-          <span class="post-arrow" aria-hidden="true">&#8599;</span>
+          <Fragment set:html={arrow("up-right", 22, "post-arrow")} />
         </a>
       ))}
 
@@ -195,7 +196,7 @@ function readMinutes(body: string | undefined) {
     transition: color 0.25s ease;
   }
 
-  .post-arrow {
+  :global(.post-arrow) {
     font-size: 1.3rem;
     color: var(--faint);
     justify-self: end;
@@ -210,7 +211,7 @@ function readMinutes(body: string | undefined) {
   .post-row:hover .post-read,
   .post-row:hover .post-num,
   .post-row:hover .post-tag { color: var(--bg); } }
-  @media (hover: hover) { .post-row:hover .post-arrow { color: var(--bg); transform: translate(3px, -3px); } }
+  @media (hover: hover) { .post-row:hover :global(.post-arrow) { color: var(--bg); transform: translate(3px, -3px); } }
 
   /* non-interactive trailing row acknowledging the queue */
   .post-coming {
@@ -238,7 +239,7 @@ function readMinutes(body: string | undefined) {
        so it was grabbing the wide 1fr column and squeezing the
        title into this 2.5rem one instead */
     .post-main  { grid-column: 1; }
-    .post-arrow { grid-row: 2; grid-column: 2; }
+    :global(.post-arrow) { grid-row: 2; grid-column: 2; }
   }
 </style>
 

@@ -76,6 +76,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* the background again, as a layer pinned to the screen under
+   everything. pulling past either end of a page, Chrome on iOS paints
+   the area it reveals a few shades lighter than --bg (its own colour
+   handling, not ours), but keeps fixed elements in place over it, so
+   this layer fills that area in the page's own black */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: -1;
+  pointer-events: none;
+}
+
 /* film grain */
 body::after {
   content: '';
@@ -110,6 +124,15 @@ button {
 }
 
 .m-label .lb { color: var(--faint); }
+
+/* the stick man's orange, used sparingly beyond him: only the small
+   arrow on a text link (back links, outbound links) and the keyboard
+   focus ring. never text, fills or rules at rest */
+.arrow-pop { color: var(--pop); }
+
+/* every arrow (src/scripts/arrows.ts) sits on the text like a glyph */
+svg.arrow { display: inline-block; vertical-align: -0.08em; flex-shrink: 0; overflow: visible; }
+:focus-visible { outline: 2px solid var(--pop); outline-offset: 3px; }
 .m-label .hl { color: var(--acid); }
 
 /* code-comment note: mono italic aside prefixed with "//", for the

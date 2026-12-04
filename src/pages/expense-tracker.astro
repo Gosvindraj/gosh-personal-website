@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 
 const repoUrl = "https://github.com/Gosvindraj/expense-tracker";
 
@@ -56,7 +57,7 @@ const steps = [
           it holds my real finances, so it's private and needs a login.
           the screenshots use made-up sample data.
         </p>
-        <a href="/projects" class="back-link m-label">&larr; all projects</a>
+        <a href="/projects" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
       </div>
 
       <div class="expense-wrap" data-reveal data-reveal-delay="0.15">
@@ -77,7 +78,7 @@ const steps = [
 
   <div class="expense-cta" id="expense-cta">
     <div class="project-links">
-      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">read the code <span aria-hidden="true">&#8599;</span></a>
+      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">read the code <Fragment set:html={arrow("up-right", 12)} /></a>
     </div>
   </div>
 
@@ -98,7 +99,7 @@ const steps = [
         </div>
       ))}
     </div>
-    <a href="/projects" class="back-link back-link-bottom m-label" data-reveal>&larr; all projects</a>
+    <a href="/projects" class="back-link back-link-bottom m-label" data-reveal><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
   </section>
 
 </BaseLayout>

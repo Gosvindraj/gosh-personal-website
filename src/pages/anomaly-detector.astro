@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 ---
 <BaseLayout title="Gosvindraj | Detect Anomaly" description="Paste an Avalanche C-Chain wallet and an Isolation Forest model flags anomalous transactions by value, gas, and timing.">
   <section id="project-anomaly">
@@ -22,7 +23,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <div class="legend-item"><span class="dot dot-anomalous"></span>anomalous</div>
         </div>
 
-        <a href="/projects" class="back-link m-label">&larr; all projects</a>
+        <a href="/projects" class="back-link m-label"><Fragment set:html={arrow("left", 10, "arrow-pop")} /> all projects</a>
       </div>
 
       <!-- ── right panel ── -->
@@ -39,7 +40,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           />
           <button id="analyze-btn" type="button">
             <span id="btn-text">analyze</span>
-            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <Fragment set:html={arrow("right", 12)} />
           </button>
         </div>
 
@@ -88,7 +89,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="1"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>
             </button>
             <a class="icon-btn" id="modal-snowtrace" href="#" target="_blank" rel="noopener" title="View on Snowtrace">
-              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
+              <Fragment set:html={arrow("up-right", 12)} />
             </a>
           </div>
         </div>
@@ -619,6 +620,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <script>
   import gsap from "gsap";
+  import { chevron } from "../scripts/arrows";
 
   interface FeatureStat { raw: number; pct: number; }
 
@@ -864,7 +866,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               <span class="badge-dot"></span>${tx.flag}
             </span>
           </td>
-          <td><svg aria-hidden="true" class="row-arrow" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></td>
+          <td>${chevron("right", 10, "row-arrow")}</td>
         </tr>
       `;
     }).join("");

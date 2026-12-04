@@ -1,5 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
+/* the same arrow as the homepage's "let's connect" */
+const arrowUp = arrow("up-right", 10, "al-arrow");
 ---
 <BaseLayout title="Gosvindraj | Connect" description="Connect with Gosvindraj (Gosh) about projects, collaborations, or just to chat." hideChat={true}>
   <section id="contact">
@@ -35,7 +38,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             <textarea id="message" name="message" rows="4" placeholder="what's on your mind?" required></textarea>
           </div>
           <button type="submit" class="btn-solid">
-            send <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            send <Fragment set:html={arrow("right", 12)} />
           </button>
         </form>
         <div id="response-message" role="status"></div>
@@ -50,10 +53,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <div class="aside-block">
           <span class="m-label">find me on</span>
           <ul class="aside-links">
-            <li><a href="https://www.linkedin.com/in/gosvindraj-m-3306b9280/" target="_blank" rel="noopener">linkedin <span class="al-handle">gosvindraj-m <span aria-hidden="true">&#8599;</span></span></a></li>
-            <li><a href="https://www.instagram.com/gosv7ndraj/" target="_blank" rel="noopener">instagram <span class="al-handle">@gosv7ndraj <span aria-hidden="true">&#8599;</span></span></a></li>
-            <li><a href="https://www.facebook.com/gosvindraj.fuzz/" target="_blank" rel="noopener">facebook <span class="al-handle">gosvindraj.fuzz <span aria-hidden="true">&#8599;</span></span></a></li>
-            <li><a href="https://github.com/Gosvindraj" target="_blank" rel="noopener">github <span class="al-handle">@Gosvindraj <span aria-hidden="true">&#8599;</span></span></a></li>
+            <li><a href="https://www.linkedin.com/in/gosvindraj-m-3306b9280/" target="_blank" rel="noopener">linkedin <span class="al-handle">gosvindraj-m <Fragment set:html={arrowUp} /></span></a></li>
+            <li><a href="https://www.instagram.com/gosv7ndraj/" target="_blank" rel="noopener">instagram <span class="al-handle">@gosv7ndraj <Fragment set:html={arrowUp} /></span></a></li>
+            <li><a href="https://www.facebook.com/gosvindraj.fuzz/" target="_blank" rel="noopener">facebook <span class="al-handle">gosvindraj.fuzz <Fragment set:html={arrowUp} /></span></a></li>
+            <li><a href="https://github.com/Gosvindraj" target="_blank" rel="noopener">github <span class="al-handle">@Gosvindraj <Fragment set:html={arrowUp} /></span></a></li>
           </ul>
         </div>
 
@@ -311,11 +314,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   }
 
   .al-handle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
     color: var(--faint);
     letter-spacing: 0.08em;
     text-transform: none;
     transition: color var(--transition);
   }
+  .al-handle :global(.al-arrow) { flex-shrink: 0; transition: transform 220ms ease-out, color var(--transition); }
 
   /* the site's row-invert move, at ledger-row scale */
   @media (hover: hover) { .aside-links a:hover {
@@ -324,7 +331,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     padding-left: 0.9rem;
   } }
 
-  @media (hover: hover) { .aside-links a:hover .al-handle { color: var(--bg); } }
+  @media (hover: hover) { .aside-links a:hover .al-handle, .aside-links a:hover :global(.al-arrow) { color: var(--bg); } }
+  @media (hover: hover) { .aside-links a:hover :global(.al-arrow) { transform: translate(2px, -2px); } }
+  .aside-links a:focus-visible :global(.al-arrow) { transform: translate(2px, -2px); }
+  @media (prefers-reduced-motion: reduce) { .al-handle :global(.al-arrow) { transform: none !important; } }
 
   .aside-plain {
     font-family: var(--font-mono);

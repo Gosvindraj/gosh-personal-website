@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { arrow, chevron } from "../scripts/arrows";
 
 const projects = [
   {
@@ -100,7 +101,7 @@ const projects = [
               {p.tags.map((t) => <span class="proj-tag">{t}</span>)}
             </div>
           </div>
-          <span class="proj-cta m-label">{p.cta} <span aria-hidden="true">&#8599;</span></span>
+          <span class="proj-cta m-label">{p.cta} <Fragment set:html={arrow("up-right", 10)} /></span>
         </a>
       ))}
     </div>
@@ -111,7 +112,7 @@ const projects = [
     <span class="sec-ghost display" aria-hidden="true">daily</span>
     <div class="sec-head" data-reveal>
       <span class="m-label" id="insta-label"><span class="lb">[</span> live <span class="lb">/</span> ai daily roundup <span class="lb">]</span></span>
-      <a href="https://www.instagram.com/agentgosh/" target="_blank" rel="noopener noreferrer" class="m-label insta-follow">@agentgosh <span class="hl">follow &#8599;</span></a>
+      <a href="https://www.instagram.com/agentgosh/" target="_blank" rel="noopener noreferrer" class="m-label insta-follow">@agentgosh <span class="hl">follow <Fragment set:html={arrow("up-right", 10, "arrow-pop")} /></span></a>
     </div>
     <p class="insta-desc m-note" data-reveal>
       the news bot above posts here every day on its own.
@@ -486,6 +487,7 @@ const projects = [
 
 <script>
   import gsap from "gsap";
+  import { arrow } from "../scripts/arrows";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
   gsap.registerPlugin(ScrollTrigger);
 
@@ -572,13 +574,13 @@ const projects = [
         <div class="insta-feature">
           <a href="${latest.permalink}" target="_blank" rel="noopener noreferrer" class="if-img" aria-label="View latest post on Instagram">
             <img src="${srcOf(latest)}" alt="">
-            <div class="insta-overlay">${badge}<span class="insta-view">view on ig &#8599;</span></div>
+            <div class="insta-overlay">${badge}<span class="insta-view">view on ig ${arrow("up-right", 10)}</span></div>
           </a>
           <div class="if-meta">
             <span class="m-label"><span class="lb">[</span> 1 <span class="lb">/</span> latest post <span class="lb">]</span></span>
             <span class="if-date">${fmtLong(latest.timestamp)}<span class="tick">.</span></span>
             ${caption ? `<p class="if-caption">${esc(caption)}</p>` : ""}
-            <a href="${latest.permalink}" target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">view the post <span aria-hidden="true">&#8599;</span></a>
+            <a href="${latest.permalink}" target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">view the post ${arrow("up-right", 12)}</a>
           </div>
         </div>`;
 
@@ -591,7 +593,7 @@ const projects = [
           <div class="ia-grid">
             ${rest.map((post, i) => `
               <a href="${post.permalink}" target="_blank" rel="noopener noreferrer" class="ia-tile" aria-label="View post from ${fmtLong(post.timestamp)} on Instagram">
-                <div class="ia-thumb"><img src="${srcOf(post)}" alt="" loading="lazy"></div>
+                <div class="ia-thumb"><img src="${srcOf(post)}" alt=""></div>
                 <div class="ia-tag">
                   <span>${i + 2}</span>
                   <span class="ia-date">${post.media_type === "VIDEO" ? "&#9654; " : ""}${fmtShort(post.timestamp)}</span>
@@ -600,8 +602,23 @@ const projects = [
           </div>
         </div>` : "";
 
+      /* every image downloaded and decoded before any of it goes in
+         (the "loading feed" line stays up meanwhile), so the grid never
+         shows as empty frames waiting for its pictures. a slow image
+         gets 5 s, then it all goes in anyway */
+      await Promise.race([
+        Promise.all(posts.map((post) => {
+          const img = new Image();
+          img.src = srcOf(post);
+          return img.decode().catch(() => {});
+        })),
+        new Promise((r) => setTimeout(r, 5000)),
+      ]);
+      if (!wrap.isConnected) return;
       wrap.innerHTML = feature + archive;
 
+      /* each block rises in whole: the archive's grid lines are part of
+         it, so tiles fading in one by one left the lines showing first */
       if (!reduced) {
         gsap.fromTo(wrap.querySelector(".insta-feature"),
           { opacity: 0, y: 24 },
@@ -610,16 +627,13 @@ const projects = [
             scrollTrigger: { trigger: wrap, start: "top 85%", once: true },
           }
         );
-        const tiles = wrap.querySelectorAll(".ia-tile");
-        if (tiles.length) {
-          gsap.fromTo(tiles,
+        const arch = wrap.querySelector(".insta-archive");
+        if (arch) {
+          gsap.fromTo(arch,
             { opacity: 0, y: 24 },
             {
-              opacity: 1, y: 0,
-              stagger: { amount: 0.5, from: "start" },
-              duration: 0.5,
-              ease: "power3.out",
-              scrollTrigger: { trigger: ".insta-archive", start: "top 88%", once: true },
+              opacity: 1, y: 0, duration: 0.6, ease: "power3.out",
+              scrollTrigger: { trigger: arch, start: "top 88%", once: true },
             }
           );
         }
