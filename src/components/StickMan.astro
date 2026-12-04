@@ -14,6 +14,10 @@
      "stickman:intro"  {x, y, px, face}: appear big (px tall) at x, y
                        (feet, relative to the headline's <section>), waving
      "stickman:go"     leap from there onto line 1, shrinking to size
+     "stickman:place"  {x, y}: already standing on the line 1 letter at
+                       x, y (viewport px), as if he'd just landed there.
+                       for an intro that animates its own figure and
+                       hands over to him (works under reduced motion too)
    the page must dispatch these after document.fonts.ready, with the
    headline laid out where it will end up (he measures it then). */
 ---
@@ -89,6 +93,7 @@
 
 <script>
   import gsap from "gsap";
+  import { ARCHIVO_INK } from "../scripts/archivo-ink";
 
   /* ── types ──────────────────────────────────── */
   type RowKind = "static" | "rot";
@@ -495,14 +500,8 @@
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
 
-  /* where each glyph's ink starts and ends, as fractions of its advance,
-     in the headline's face (Archivo at wdth 112, wght 740), read from
-     the font file itself. browsers' canvas measurements of these can't
-     be trusted: Safari's ignores font-stretch and comes back with the
-     whole advance, so he'd walk off the visible edge of a letter. to
-     regenerate after a font change: fontkit, font.getVariation({ wdth:
-     112, wght: 740 }), each glyph's bbox.minX / maxX over advanceWidth */
-  const INK: Record<string, [number, number]> = { "0": [0.068, 0.93], "1": [0.134, 0.951], "2": [0.073, 0.926], "3": [0.064, 0.93], "4": [0.038, 0.958], "5": [0.064, 0.932], "6": [0.071, 0.939], "7": [0.052, 0.959], "8": [0.063, 0.935], "9": [0.061, 0.931], "a": [0.055, 0.997], "b": [0.097, 0.938], "c": [0.063, 0.934], "d": [0.06, 0.905], "e": [0.06, 0.94], "f": [0.03, 0.975], "g": [0.019, 0.994], "h": [0.096, 0.908], "i": [0.226, 0.778], "j": [-0.171, 0.783], "k": [0.1, 0.982], "l": [0.226, 0.778], "m": [0.063, 0.939], "n": [0.096, 0.908], "o": [0.059, 0.941], "p": [0.097, 0.938], "q": [0.06, 0.905], "r": [0.153, 0.979], "s": [0.061, 0.941], "t": [0.05, 0.919], "u": [0.092, 0.904], "v": [0.005, 0.995], "w": [0.003, 0.998], "x": [0.014, 0.998], "y": [0.005, 0.995], "z": [0.044, 0.952], ".": [0.226, 0.774], ",": [0.211, 0.774], "'": [0.217, 0.791], "\u2019": [0.205, 0.785], "-": [0.121, 0.879], "!": [0.216, 0.781], "?": [0.07, 0.91], "&": [0.069, 0.979], ":": [0.24, 0.769], ";": [0.224, 0.767] };
+  /* ink edges per glyph, from the font file: see archivo-ink.ts */
+  const INK = ARCHIVO_INK;
 
   /* a browser that reports actualBoundingBoxLeft with the wrong sign
      (an old Firefox bug): an "l" never inks left of where it starts, so
@@ -2120,13 +2119,61 @@
       const now = st as State;
       if (now.kind === "hop") now.hop.T = Math.max(now.hop.T, 1);
     };
+    /* which line 1 letter he was placed on, so a resize can put him
+       back on it (reduced motion has no other way to move him) */
+    let placedAt: { row: number; idx: number } | null = null;
+    const standOnPlaced = () => {
+      if (!placedAt) return;
+      const s = rows[placedAt.row]?.s[placedAt.idx];
+      if (!s) return;
+      stand(s);
+      me.x = center(s);
+      hip = { x: me.x, y: me.y - H * 0.5 };
+    };
+    const onPlace = (e: Event) => {
+      if (!layer || (!reduced && st.kind !== "off")) return;
+      const d = (e as CustomEvent<{ x: number; y: number }>).detail;
+      measure();
+      const lr = layer.getBoundingClientRect();
+      const x = d.x - lr.left;
+      const line1 = rows.filter((r) => r.kind === "static").flatMap((r) => r.s);
+      const s = line1.find((q) => x >= q.x1 && x <= q.x2)
+        ?? line1.slice().sort((a, b) => Math.abs(center(a) - x) - Math.abs(center(b) - x))[0];
+      if (!s) return;
+      placedAt = { row: s.row, idx: s.idx };
+      stand(s);
+      me.x = clamp(x, s.x1, s.x2);
+      /* off he goes, left or right at random: a few letters that way
+         (the other way if there's nothing open on that side) */
+      const row = rows[s.row];
+      const open = (q: Surf) => !inTunnel(q) && !blocked(q) && !inRunZone(q);
+      const side = (d: number) => row.s.filter((q) => Math.sign(q.idx - s.idx) === d && Math.abs(q.idx - s.idx) <= 4 && open(q));
+      let dir = Math.random() < 0.5 ? -1 : 1;
+      if (!side(dir).length) dir = -dir;
+      const to = side(dir);
+      me.face = dir;
+      drawFace = turnFrom = dir;
+      turnU = 1;
+      pose = P.stand(0);
+      hip = { x: me.x, y: me.y - H * 0.5 };
+      idle("stand", rand(0.8, 1.2));
+      if (to.length && st.kind === "idle") {
+        const q = pick(to.filter((q) => Math.abs(q.idx - s.idx) >= 2).length ? to.filter((q) => Math.abs(q.idx - s.idx) >= 2) : to);
+        st.flipAt = 2;
+        st.next = () => walkTo(q.idx, center(q), () => idle());
+      }
+      if (reduced) { render(1); return; }
+      begin();
+    };
     document.addEventListener("stickman:start", onStart);
     document.addEventListener("stickman:intro", onIntro);
     document.addEventListener("stickman:go", onGo);
+    document.addEventListener("stickman:place", onPlace);
     cleanup.push(() => {
       document.removeEventListener("stickman:start", onStart);
       document.removeEventListener("stickman:intro", onIntro);
       document.removeEventListener("stickman:go", onGo);
+      document.removeEventListener("stickman:place", onPlace);
     });
 
     document.fonts.ready.then(() => {
@@ -2136,6 +2183,8 @@
         /* no motion: he just sits on the i of "in", drawn once */
         const place = () => {
           measure();
+          /* placed by the page: stay on that letter */
+          if (placedAt) { standOnPlaced(); render(1); return; }
           const seat = rows.filter((r) => r.kind === "static").flatMap(seatsOf).pop();
           if (!seat) return;
           stand(seat);
