@@ -3,98 +3,155 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 const timeline = [
   {
-    year: "2006",
-    range: "2006 - 2010",
-    title: "primary school",
-    place: "SK Seri Permai, Penang",
-    desc: "five years in my hometown. made friends, lost erasers, somehow survived. didn't know what a computer was yet but i was already curious about everything. the pattern starts early.",
-    tags: ["early life", "home"],
-  },
-  {
     year: "2011",
     range: "2011 - 2015",
     title: "secondary school",
     place: "Penang Free School, Penang",
-    desc: "one of malaysia's oldest schools. walked in as a kid, left as someone who actually had direction. SPM came around, pulled 8As. more importantly: around 12 or 13, i discovered gaming and got obsessed with how people could connect virtually. that was the spark.",
-    tags: ["secondary school", "first contact"],
+    desc: "one of the oldest schools in Malaysia. when i was 12 or 13 i got into online games, and i was fascinated by how people could meet and play together over the internet. that's what first got me interested in computers.",
+    tags: ["secondary school", "online games"],
   },
   {
     year: "2016",
     range: "2016 - 2017",
     title: "matriculation",
     place: "KMKT, Kelantan",
-    desc: "packed my bags, moved to kelantan, and took my first real CS course. it was basic. very basic. but somewhere between the if-else blocks and the syntax errors, something clicked. i thought: yeah, i can see myself being happy doing this.",
-    tags: ["matriculation", "cs begins"],
+    desc: "i moved to Kelantan and took my first computer science course. it was very basic, mostly if-else statements and syntax errors, but it was enough to convince me this was what i wanted to study.",
+    tags: ["matriculation", "first cs class"],
   },
   {
     year: "2017",
     range: "2017 - 2021",
     title: "degree",
     place: "Universiti Sains Malaysia, Penang",
-    desc: "back home in penang. enrolled in BSc Computer Science, majoring in AI, minoring in Management. four years of figuring things out, building things, and learning what i actually care about. also directed university events with crews of 220+ people, which taught me more about humans than any textbook.",
+    desc: "a BSc in computer science back home in Penang, majoring in AI with a minor in management. for my final year project i built a system that uses fuzzy logic to match volunteers to suitable tasks. it was a Django app running on PostgreSQL and AWS.",
     tags: ["university", "ai", "usm"],
+  },
+  {
+    year: "2019",
+    range: "2019",
+    title: "project director, ConvEx",
+    place: "Universiti Sains Malaysia, Penang",
+    desc: "i was project director of ConvEx, the convocation expo and one of USM's biggest yearly events. it was a multi-million ringgit event, and i led a crew of more than 220 students from the first planning meeting to the last day.",
+    tags: ["leadership", "events"],
+  },
+  {
+    year: "2022",
+    range: "2022",
+    title: "ConvEx, again",
+    place: "Universiti Sains Malaysia, Penang",
+    desc: "covid stopped the event for three years, and i was asked to come back and restart it. we rebuilt it from scratch with a new crew of more than 220, and i became the first person to direct it twice.",
+    tags: ["leadership", "events", "comeback"],
   },
   {
     year: "2022",
     range: "2022 - 2025",
-    title: "work",
+    title: "web3",
     place: "Remote",
-    desc: "spent 3 years working part-time in the web3 space: technical support and community work in the blockchain industry. got hands-on with the real side of crypto beyond the hype.",
-    tags: ["web3", "blockchain", "work"],
+    desc: "i worked part-time for three years at an NFT company that helped fashion brands use blockchain. i handled technical support and moderated the community, which showed me how crypto works day to day.",
+    tags: ["web3", "blockchain", "community"],
   },
   {
     year: "2023",
     range: "2023 - 2024",
     title: "masters",
     place: "Universiti Sains Malaysia, Penang",
-    desc: "went back for an MSc in Computer Science. mixed mode, dissertation in AI and Cybersecurity. another two years of going deep on things that actually matter.",
+    desc: "i went back to USM for an MSc in computer science, by coursework and research. my dissertation used ensemble machine learning (random forest and AdaBoost) to detect DDoS attacks in real time on software-defined networks, and looked at the trade-off between detection accuracy and speed.",
     tags: ["masters", "ai", "cybersecurity"],
   },
   {
     year: "now",
     range: "2025 - present",
-    title: "building & exploring",
+    title: "building and learning",
     place: "Penang / KL / The Internet",
-    desc: "working on personal projects, doing volunteer blockchain education, and going deep on the AI and blockchain intersection. not chasing a title, just chasing the thing that's most interesting right now. if you're reading this, hi. we should probably talk.",
+    desc: "working on personal projects, volunteering in blockchain education and community events, and learning where AI and crypto overlap.",
     tags: ["present", "ai", "blockchain", "open to collab"],
   },
 ];
 
-const stack = [
-  { label: "languages",   items: ["JavaScript", "TypeScript", "Python", "SQL", "HTML", "CSS"] },
-  { label: "frameworks & libraries", items: ["Astro", "React", "React Native", "Expo", "GSAP", "Django"] },
-  { label: "tools & infra", items: ["Git", "Node.js", "AWS", "Heroku", "Cloudflare", "Supabase", "PostgreSQL", "Telegram Bot API"] },
-  { label: "ai & llms",   items: ["RAG", "xAI Grok", "Claude Code", "OpenAI Codex", "MCP"] },
-  { label: "blockchain",  items: ["Solidity", "Remix IDE", "EVM", "x402", "Avalanche"] },
+/* the toolkit: one flowing line of tools, filterable by group.
+   "poking" tools render outlined (still learning), the rest solid
+   (a project on this site uses them). each note is what shows up
+   when a tool is hovered or tapped */
+type Group = "built" | "ai" | "uni" | "poking";
+const tools: { name: string; group: Group; note: string }[] = [
+  { name: "TypeScript", group: "built", note: "used in almost every project on this site." },
+  { name: "JavaScript", group: "built", note: "the first language i learned for the web." },
+  { name: "React", group: "built", note: "the expense tracker, and this site's chatbot." },
+  { name: "React Native", group: "built", note: "the bill splitter, on my phone." },
+  { name: "Expo", group: "built", note: "how the bill splitter gets built and run." },
+  { name: "Astro", group: "built", note: "this site." },
+  { name: "GSAP", group: "built", note: "all the animation on this site, including the stick man." },
+  { name: "Hono", group: "built", note: "the API behind the expense tracker." },
+  { name: "Cloudflare Workers", group: "built", note: "the expense tracker, the Habbo tracker and the news bot all run here." },
+  { name: "D1", group: "built", note: "the database for the expense and Habbo trackers." },
+  { name: "SQL", group: "built", note: "the queries inside D1 and Supabase." },
+  { name: "Supabase", group: "built", note: "the bill splitter's backend." },
+  { name: "Telegram Bot API", group: "built", note: "the Habbo tracker, and the bot the bill splitter grew out of." },
+  { name: "Avalanche", group: "built", note: "the chain the anomaly detector reads." },
+  { name: "Claude Code", group: "ai", note: "the coding assistant i used to build most of this site." },
+  { name: "OpenAI Codex", group: "ai", note: "the other coding assistant i use." },
+  { name: "xAI Grok", group: "ai", note: "used in the bill splitter, the news bot and this site's chatbot." },
+  { name: "Python", group: "uni", note: "uni days, and my final year project." },
+  { name: "Django", group: "uni", note: "my final year project: matching volunteers to tasks." },
+  { name: "PostgreSQL", group: "uni", note: "the final year project's database." },
+  { name: "AWS", group: "uni", note: "where the final year project lived." },
+  { name: "Heroku", group: "uni", note: "where i deployed projects at uni." },
+  { name: "Solidity", group: "poking", note: "for writing smart contracts. i'm still learning it." },
+  { name: "Remix IDE", group: "poking", note: "the editor i use for Solidity." },
+  { name: "EVM", group: "poking", note: "the virtual machine behind Ethereum-style chains." },
+  { name: "x402", group: "poking", note: "payments for AI agents over HTTP. next on my list to learn." },
+  { name: "MCP", group: "poking", note: "a standard way to give AI models tools. next on my list." },
+  { name: "RAG", group: "poking", note: "AI that looks things up in your documents before answering. next on my list." },
 ];
 
-const offline = [
-  { k: "beatboxing", v: "yes, actually. ask me for a demo at your own risk." },
-  { k: "event direction", v: "led university events with 220+ people crews. controlled chaos is a skill." },
-  { k: "public speaking", v: "give me a mic and a topic, i'll take it from there." },
-  { k: "gaming", v: "where the whole 'connecting virtually' obsession started." },
+const groups: { id: Group | "all"; label: string }[] = [
+  { id: "all", label: "all" },
+  { id: "built", label: "built with" },
+  { id: "ai", label: "ai" },
+  { id: "uni", label: "uni days" },
+  { id: "poking", label: "learning" },
 ];
+const countOf = (id: Group | "all") => id === "all" ? tools.length : tools.filter((t) => t.group === id).length;
+
+/* each card leads with one big figure. `count` marks the ones that tick
+   up from zero on scroll; the rest are words, not numbers */
+const offline: { k: string; pre?: string; fig: string; suf?: string; count?: boolean; unit: string; v: string; wide?: boolean; eq?: boolean }[] = [
+  { k: "community building", fig: "team1", unit: "Malaysia", v: "i connect people in the local Avalanche community and help organise events for them.", wide: true },
+  { k: "event direction", fig: "220", suf: "+", count: true, unit: "students in my crew", v: "i directed ConvEx at USM in 2019 and again in 2022." },
+  { k: "teaching", fig: "101", unit: "blockchain basics", v: "i volunteer to teach blockchain at education and community events." },
+  { k: "beatboxing", fig: "b t k", unit: "on stage and in competitions", v: "i've performed on stage and entered a few small competitions.", wide: true, eq: true },
+];
+/* fixed heights for the beatbox equaliser, so the build output is stable */
+const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36, 76, 92, 48, 66, 88, 56, 74, 40];
 ---
-<BaseLayout title="Gosvindraj | About" description="Who Gosvindraj is: AI-major computer scientist, web3 native, event director, beatboxer, and professional rabbit-hole diver from Penang.">
+
+<BaseLayout title="Gosvindraj | About" description="About Gosvindraj (Gosh), from Penang: a computer science degree in AI, a masters in AI and cybersecurity, directing ConvEx twice, three years in web3, and building apps with AI.">
 
   <!-- ── intro ─────────────────────────────────── -->
   <section id="about-intro">
     <div class="intro-top">
-      <span class="m-label"><span class="lb">[</span> about <span class="lb">/</span> the human <span class="lb">]</span></span>
-      <span class="m-label">last updated: always</span>
+      <span class="m-label"><span class="lb">[</span> about <span class="lb">/</span> me <span class="lb">]</span></span>
+      <span class="m-label">penang, malaysia</span>
     </div>
 
     <div class="intro-title-row">
       <h1 class="intro-display display">
         <span class="line-mask"><span class="line">about<span class="acid">.</span></span></span>
       </h1>
-      <p class="intro-aside m-note">curious by default.</p>
+      <p class="intro-aside m-note">hi, i'm Gosh.</p>
     </div>
 
     <div class="intro-bio">
       <p>
-        i'm gosvindraj, gosh for short. i build to stay sharp, not just to
-        ship. some of it works. all of it teaches me something.
+        i'm Gosvindraj, or Gosh for short. i was born in Penang and still
+        live here, though i spend a lot of time in KL. i studied computer
+        science with a major in AI, and later did a masters in AI and
+        cybersecurity.
+      </p>
+      <p>
+        these days i mostly build small apps and tools with AI. i also
+        volunteer in blockchain education, and i write on the blog when i
+        have something to say.
       </p>
     </div>
   </section>
@@ -103,8 +160,8 @@ const offline = [
   <section class="sec sec-ghosted" id="about-journey">
     <span class="sec-ghost display" aria-hidden="true">journey</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 1 <span class="lb">/</span> how i got here <span class="lb">]</span></span>
-      <span class="m-label">chronological, because i respect your time</span>
+      <span class="m-label"><span class="lb">[</span> 1 <span class="lb">/</span> timeline <span class="lb">]</span></span>
+      <span class="m-label">2011 to now</span>
     </div>
 
     <div class="tl-wrap">
@@ -133,76 +190,70 @@ const offline = [
     </div>
   </section>
 
-  <!-- ── stack ─────────────────────────────────── -->
+  <!-- ── how i build ───────────────────────────── -->
   <section class="sec sec-ghosted" id="about-stack">
     <span class="sec-ghost display" aria-hidden="true">toolkit</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 2 <span class="lb">/</span> the stack <span class="lb">]</span></span>
-      <span class="m-label">daily drivers & experiments</span>
+      <span class="m-label"><span class="lb">[</span> 2 <span class="lb">/</span> how i build <span class="lb">]</span></span>
+      <span class="m-label">tools i use</span>
     </div>
 
-    <div class="stack-grid">
-      {stack.map((group, i) => (
-        <div class="stack-cell" data-reveal data-reveal-delay={(i * 0.08).toFixed(2)}>
-          <span class="stack-label">{group.label}</span>
-          <div class="stack-tags">
-            {group.items.map((item) => <span class="stack-tag">{item}</span>)}
-          </div>
-        </div>
-      ))}
-    </div>
-  </section>
+    <p class="build-lead" data-reveal>
+      i build most things with AI coding tools. i decide what to make,
+      check the code the AI writes, and test it until it works. the blog
+      is different: i write every post myself.
+    </p>
 
-  <!-- ── wiring ────────────────────────────────── -->
-  <section class="sec sec-ghosted" id="about-wiring">
-    <span class="sec-ghost display" aria-hidden="true">wired</span>
-    <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 3 <span class="lb">/</span> how i'm wired <span class="lb">]</span></span>
-      <span class="m-label">yellow, with range</span>
-    </div>
-
-    <div class="wiring-wrap" data-reveal>
-      <p class="wiring-lead">
-        <span class="c-yellow">yellow</span>, according to
-        <a href="https://www.surroundedbyidiots.com" target="_blank" rel="noopener noreferrer" class="wiring-ref">surrounded by idiots <span aria-hidden="true">&#8599;</span></a>.
-        enthusiastic, talks too much, gets excited about everything,
-        and absolutely hates sitting still.
-      </p>
-      <div class="wiring-body">
-        <p>
-          ideas come fast because i'm always scanning the frontier.
-          execution follows. every project, finished or not, is how
-          i stay ahead.
-        </p>
-        <p>
-          can shift into <span class="c-blue">blue</span> when the work needs precision,
-          <span class="c-red">red</span> when something needs to get done,
-          <span class="c-green">green</span> when someone just needs to be heard.
-          still <span class="c-yellow">yellow</span> underneath. always.
-        </p>
-        <p>
-          naturally optimistic, probably to a fault. high energy in person,
-          surprisingly focused when alone. the two modes don't always look
-          like the same person.
-        </p>
+    <div class="tk" id="toolkit" data-reveal>
+      <div class="tk-filter" role="group" aria-label="filter the toolkit">
+        {groups.map((g) => (
+          <button type="button" class="tk-chip" data-group={g.id} aria-pressed={g.id === "all" ? "true" : "false"}>
+            {g.label} <span class="tk-count">{countOf(g.id)}</span>
+          </button>
+        ))}
       </div>
+
+      <ul class="tk-cloud">
+        {tools.map((t) => (
+          <li>
+            <button type="button" class:list={["tk-word", t.group === "poking" && "is-outline"]} data-group={t.group} data-note={t.note}>{t.name}</button>
+          </li>
+        ))}
+      </ul>
+
+      <p class="tk-caption" aria-live="polite">
+        <span class="tk-cap-name m-label"></span>
+        <span class="tk-cap-note">hover over a tool to see where i've used it.</span>
+      </p>
+      <p class="tk-legend m-note">solid: used in a project. outline: still learning.</p>
     </div>
   </section>
 
-  <!-- ── offline ───────────────────────────────── -->
+  <!-- ── beyond code ───────────────────────────── -->
   <section class="sec sec-ghosted" id="about-offline">
     <span class="sec-ghost display" aria-hidden="true">offline</span>
     <div class="sec-head" data-reveal>
-      <span class="m-label"><span class="lb">[</span> 4 <span class="lb">/</span> away from the keyboard <span class="lb">]</span></span>
-      <span class="m-label">allegedly i have a life</span>
+      <span class="m-label"><span class="lb">[</span> 3 <span class="lb">/</span> outside of tech <span class="lb">]</span></span>
+      <span class="m-label">hobbies and volunteering</span>
     </div>
 
-    <div class="off-list">
+    <div class="off-grid" id="off-grid">
       {offline.map((item) => (
-        <div class="off-row" data-reveal>
-          <span class="off-key">{item.k}</span>
-          <span class="off-val">{item.v}</span>
-        </div>
+        <article class:list={["off-card", { "is-wide": item.wide }]} data-reveal>
+          <span class="off-key m-label"><span class="lb">[</span> {item.k} <span class="lb">]</span></span>
+          <p class="off-fig display">
+            {item.pre && <span class="off-affix">{item.pre}</span>}<span class="off-num" data-count={item.count ? item.fig : undefined}>{item.fig}</span>{item.suf && <span class="off-affix">{item.suf}</span>}
+          </p>
+          {item.eq && (
+            <div class="off-eq" aria-hidden="true">
+              {eqBars.map((h, i) => <span style={`--h:${h}%;--d:${(i % 5) * 0.11 + 0.5}s;--o:${(i * 0.07) % 0.6}s`} />)}
+            </div>
+          )}
+          <div class="off-body">
+            <p class="off-unit serif">{item.unit}</p>
+            <p class="off-val">{item.v}</p>
+          </div>
+        </article>
       ))}
     </div>
   </section>
@@ -401,162 +452,221 @@ const offline = [
     .tl-spine { display: none; }
   }
 
-  /* ── stack ────────────────────────────────── */
-  /* real borders instead of the 1px-gap background trick, so the
-     cells can stay transparent and the ghost shows through them.
-     top+left on the grid, right+bottom on each cell: every edge
-     ends up exactly 1px at any column count */
-  .stack-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-  }
+  /* ── toolkit ────────────────────────────── */
+  .tk { display: flex; flex-direction: column; gap: clamp(1.5rem, 4vh, 2.25rem); }
 
-  .stack-cell {
-    background: transparent;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: 1.75rem 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    transition: background 0.25s ease;
-  }
+  .tk-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-  @media (hover: hover) { .stack-cell:hover { background: var(--surface); } }
-
-  .stack-label {
+  .tk-chip {
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--acid);
+    color: var(--dim);
+    background: transparent;
+    border: 1px solid var(--line);
+    padding: 0.55rem 0.9rem;
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition), border-color var(--transition);
   }
 
-  .stack-tags {
+  .tk-count { color: var(--faint); margin-left: 0.3em; transition: color var(--transition); }
+
+  .tk-chip[aria-pressed="true"] { background: var(--acid); border-color: var(--acid); color: var(--bg); }
+  .tk-chip[aria-pressed="true"] .tk-count { color: var(--bg); }
+
+  @media (hover: hover) { .tk-chip:hover { border-color: var(--line-strong); color: var(--ink); } }
+  @media (hover: hover) { .tk-chip[aria-pressed="true"]:hover { color: var(--bg); border-color: var(--acid); } }
+
+  /* one flowing line of big type, slashes between */
+  .tk-cloud {
+    list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
-  .stack-tag {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--ink);
-    border: 1px solid var(--line);
-    padding: 0.3rem 0.65rem;
-    transition: border-color var(--transition), color var(--transition), background var(--transition);
-  }
-
-  @media (hover: hover) { .stack-tag:hover {
-    border-color: var(--acid);
-    color: var(--acid);
-    background: var(--acid-dim);
-  } }
-
-  /* ── wiring ───────────────────────────────── */
-  .wiring-wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: clamp(2rem, 5vw, 4rem);
-    align-items: start;
-  }
-
-  .wiring-lead {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-size: clamp(1.4rem, 3vw, 2.1rem);
-    color: var(--ink);
-    line-height: 1.45;
-  }
-
-  .wiring-ref {
-    color: var(--acid);
-    border-bottom: 1px solid rgba(155, 109, 206, 0.4);
-    transition: border-color var(--transition);
-  }
-
-  @media (hover: hover) { .wiring-ref:hover { border-color: var(--acid); } }
-
-  .wiring-body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.1rem;
-  }
-
-  .wiring-body p {
-    font-size: 0.92rem;
-    color: var(--dim);
-    line-height: 1.9;
-  }
-
-  /* personality colors: each word gets a marker-highlight sweep
-     when the section scrolls into view (the .lit class, added
-     staggered from JS) */
-  .c-yellow, .c-blue, .c-red, .c-green {
-    font-weight: 600;
-    padding: 0.05em 0.14em;
-    margin: 0 -0.14em;
-    background-repeat: no-repeat;
-    background-size: 0% 100%;
-    background-position: left center;
-    transition: background-size 0.55s ease;
-  }
-
-  .c-yellow.lit, .c-blue.lit,
-  .c-red.lit, .c-green.lit {
-    background-size: 100% 100%;
-  }
-
-  .c-yellow { color: #e8cc4a; background-image: linear-gradient(rgba(232, 204, 74, 0.16), rgba(232, 204, 74, 0.16)); }
-  .c-blue   { color: #7ec8e8; background-image: linear-gradient(rgba(126, 200, 232, 0.14), rgba(126, 200, 232, 0.14)); }
-  .c-red    { color: #e88888; background-image: linear-gradient(rgba(232, 136, 136, 0.14), rgba(232, 136, 136, 0.14)); }
-  .c-green  { color: #80cc85; background-image: linear-gradient(rgba(128, 204, 133, 0.14), rgba(128, 204, 133, 0.14)); }
-
-  @media (max-width: 780px) {
-    .wiring-wrap { grid-template-columns: 1fr; }
-  }
-
-  /* ── offline ──────────────────────────────── */
-  .off-list {
-    display: flex;
-    flex-direction: column;
-    border-top: 1px solid var(--line);
-  }
-
-  .off-row {
-    display: grid;
-    grid-template-columns: minmax(9rem, 18rem) 1fr;
-    gap: 1.5rem;
-    padding: 1.5rem 0.5rem;
-    border-bottom: 1px solid var(--line);
     align-items: baseline;
-    transition: background 0.25s ease, padding-left 0.25s ease;
-  }
-
-  @media (hover: hover) { .off-row:hover { background: var(--surface); padding-left: 1.25rem; } }
-
-  .off-key {
+    row-gap: 0.12em;
     font-family: var(--font-sans);
     font-stretch: 112%;
-    font-weight: 700;
-    font-size: clamp(1rem, 2.2vw, 1.35rem);
-    letter-spacing: -0.02em;
+    font-weight: 740;
+    font-size: clamp(1.6rem, 4vw, 3.3rem);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
     text-transform: lowercase;
+  }
+
+  .tk-cloud li { display: inline-flex; align-items: baseline; }
+
+  .tk-cloud li:not(:last-child)::after {
+    content: "/";
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    font-stretch: 100%;
+    color: var(--faint);
+    margin: 0 0.3em;
+  }
+
+  .tk-word {
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
     color: var(--ink);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.3s ease, opacity 0.4s ease, -webkit-text-stroke-color 0.3s ease;
+  }
+
+  /* still learning: outlined, not filled */
+  .tk-word.is-outline { color: transparent; -webkit-text-stroke: 1px var(--ink); }
+
+  .tk-word.dim { opacity: 0.12; }
+
+  .tk-word.on { color: var(--acid); -webkit-text-stroke-color: var(--acid); }
+  .tk-word.is-outline.on { color: transparent; }
+
+  @media (hover: hover) { .tk-word:hover { color: var(--acid); -webkit-text-stroke-color: var(--acid); } }
+  @media (hover: hover) { .tk-word.is-outline:hover { color: transparent; } }
+
+  .tk-word:focus-visible { outline: 1px solid var(--acid); outline-offset: 0.12em; }
+
+  /* fixed height, so the page doesn't jump as the note changes */
+  .tk-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    min-height: 3.4em;
+    max-width: 62ch;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--dim);
+  }
+
+  .tk-cap-name { color: var(--acid); white-space: nowrap; }
+  .tk-cap-name:empty { display: none; }
+
+  @media (max-width: 600px) {
+    .tk-caption { flex-direction: column; gap: 0.2rem; }
+  }
+
+  /* ── offline: bento of four, each led by one big figure ── */
+  .off-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .off-card {
+    grid-column: span 2;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: clamp(17rem, 34vh, 22rem);
+    padding: clamp(1.25rem, 2.6vw, 2rem);
+    background: var(--bg);
+    overflow: hidden;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  .off-card.is-wide { grid-column: span 3; }
+
+  .off-key { color: var(--dim); transition: color 0.3s ease; }
+
+  .off-fig {
+    margin: auto 0 0;
+    font-size: clamp(3.4rem, 8vw, 6.5rem);
+    line-height: 0.85;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: color 0.3s ease;
+  }
+
+  .off-affix { color: var(--acid); transition: color 0.3s ease; }
+
+  .off-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-width: 46ch;
+  }
+
+  .off-unit {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+    line-height: 1.25;
+    color: var(--ink);
+    transition: color 0.3s ease;
   }
 
   .off-val {
     font-size: 0.88rem;
-    color: var(--dim);
     line-height: 1.7;
+    color: var(--dim);
+    transition: color 0.3s ease;
   }
 
-  @media (max-width: 600px) {
-    .off-row { grid-template-columns: 1fr; gap: 0.4rem; }
+  /* beatbox equaliser: sits on the card's right edge, bouncing quietly */
+  .off-eq {
+    position: absolute;
+    top: clamp(1.25rem, 2.6vw, 2rem);
+    right: clamp(1.25rem, 2.6vw, 2rem);
+    width: min(46%, 18rem);
+    height: 5.5rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
   }
+
+  .off-eq span {
+    flex: 1;
+    height: var(--h);
+    background: var(--faint);
+    transform-origin: bottom;
+    animation: off-eq var(--d) ease-in-out var(--o) infinite alternate;
+    transition: background 0.3s ease;
+  }
+
+  @keyframes off-eq {
+    from { transform: scaleY(0.25); }
+    to   { transform: scaleY(1); }
+  }
+
+  /* signature invert, same as the list rows elsewhere */
+  @media (hover: hover) {
+    .off-card:hover { background: var(--acid); }
+    .off-card:hover .off-fig,
+    .off-card:hover .off-unit,
+    .off-card:hover .off-affix { color: var(--bg); }
+    .off-card:hover .off-key,
+    .off-card:hover .off-val { color: color-mix(in srgb, var(--bg) 72%, transparent); }
+    .off-card:hover .off-key .lb { color: color-mix(in srgb, var(--bg) 45%, transparent); }
+    .off-card:hover .off-eq span { background: var(--bg); }
+  }
+
+  @media (max-width: 860px) {
+    .off-grid { grid-template-columns: 1fr; }
+    .off-card, .off-card.is-wide { grid-column: auto; min-height: 0; }
+    .off-fig { margin-top: 1.5rem; }
+    .off-eq { width: 40%; height: 3.5rem; }
+  }
+
+  /* ── how i build ──────────────────────────── */
+  .build-lead {
+    max-width: 62ch;
+    font-size: clamp(0.95rem, 1.7vw, 1.05rem);
+    color: var(--dim);
+    line-height: 1.85;
+    margin-bottom: clamp(1.5rem, 4vh, 2.25rem);
+  }
+
 </style>
 
 <script>
@@ -637,26 +747,77 @@ const offline = [
     });
   }
 
-  /* ── wiring: marker sweep over the colour words ── */
-  function initWiring() {
-    if (reduced) return;
-    const wrap = document.querySelector<HTMLElement>(".wiring-wrap");
-    if (!wrap) return;
+  document.addEventListener("astro:page-load", initAbout);
+  document.addEventListener("astro:page-load", initJourney);
+  /* ── toolkit: filter toggle + per-tool note ── */
+  function initToolkit() {
+    const tk = document.getElementById("toolkit");
+    if (!tk) return;
+    const chips = Array.from(tk.querySelectorAll<HTMLButtonElement>(".tk-chip"));
+    const words = Array.from(tk.querySelectorAll<HTMLButtonElement>(".tk-word"));
+    const capName = tk.querySelector<HTMLElement>(".tk-cap-name")!;
+    const capNote = tk.querySelector<HTMLElement>(".tk-cap-note")!;
+    const fallback = capNote.textContent ?? "";
+    let pinned: HTMLButtonElement | null = null;
 
-    const words = wrap.querySelectorAll<HTMLElement>(".c-yellow, .c-blue, .c-red, .c-green");
+    const show = (w: HTMLButtonElement | null) => {
+      capName.textContent = w ? `[ ${w.textContent?.toLowerCase()} ]` : "";
+      capNote.textContent = w ? w.dataset.note ?? "" : fallback;
+    };
+
+    chips.forEach((chip) => chip.addEventListener("click", () => {
+      const g = chip.dataset.group;
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      /* a ripple: each word changes a beat after the one before it */
+      words.forEach((w, i) => {
+        w.style.transitionDelay = reduced ? "0ms" : `${i * 14}ms`;
+        w.classList.toggle("dim", g !== "all" && w.dataset.group !== g);
+      });
+    }));
+
+    words.forEach((w) => {
+      w.addEventListener("mouseenter", () => show(w));
+      w.addEventListener("focus", () => show(w));
+      /* tap (or click) pins the note, so it works without hover */
+      w.addEventListener("click", () => {
+        pinned?.classList.remove("on");
+        pinned = pinned === w ? null : w;
+        pinned?.classList.add("on");
+        show(pinned ?? w);
+      });
+      /* the ripple delay is only for filtering, not for hover */
+      w.addEventListener("transitionend", () => { w.style.transitionDelay = ""; });
+    });
+
+    tk.querySelector(".tk-cloud")!.addEventListener("mouseleave", () => show(pinned));
+  }
+
+  /* ── offline: the big numbers tick up once, on first view ── */
+  function initOffline() {
+    if (reduced) return;
+    const grid = document.getElementById("off-grid");
+    if (!grid) return;
+    const nums = Array.from(grid.querySelectorAll<HTMLElement>("[data-count]"));
+    nums.forEach((el) => { el.textContent = "0"; });
     ScrollTrigger.create({
-      trigger: wrap,
-      start: "top 70%",
+      trigger: grid,
+      start: "top 75%",
       once: true,
       onEnter: () => {
-        words.forEach((w, i) => {
-          setTimeout(() => w.classList.add("lit"), 200 + i * 180);
+        nums.forEach((el, i) => {
+          const n = { v: 0 };
+          gsap.to(n, {
+            v: Number(el.dataset.count),
+            duration: 1.4,
+            delay: i * 0.15,
+            ease: "power3.out",
+            onUpdate: () => { el.textContent = String(Math.round(n.v)); },
+          });
         });
       },
     });
   }
 
-  document.addEventListener("astro:page-load", initAbout);
-  document.addEventListener("astro:page-load", initJourney);
-  document.addEventListener("astro:page-load", initWiring);
+  document.addEventListener("astro:page-load", initToolkit);
+  document.addEventListener("astro:page-load", initOffline);
 </script>

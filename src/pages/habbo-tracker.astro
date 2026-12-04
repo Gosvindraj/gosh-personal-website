@@ -5,27 +5,27 @@ const botUrl = "https://t.me/habbomptracker_bot";
 const repoUrl = "https://github.com/Gosvindraj/habbo-mp-tracker-bot";
 
 const shots = [
-  { src: "/habbo-tracker/profile.jpg", label: "1 / say hi to the bot", alt: "The habbomptracker bot's Telegram profile page" },
-  { src: "/habbo-tracker/price.jpg", label: "2 / price anything", alt: "The bot answering /price with ranked marketplace results" },
-  { src: "/habbo-tracker/history.jpg", label: "3 / 30-day chart & alerts", alt: "A 30-day price chart, an intraday chart, and a price-drop alert in the chat" },
-  { src: "/habbo-tracker/watch.jpg", label: "4 / manage your watchlist", alt: "Setting a watch on an item and viewing the current watchlist" },
+  { src: "/habbo-tracker/profile.jpg", label: "1 / the bot", alt: "The habbomptracker bot's Telegram profile page" },
+  { src: "/habbo-tracker/price.jpg", label: "2 / price lookup", alt: "The bot answering /price with ranked marketplace results" },
+  { src: "/habbo-tracker/history.jpg", label: "3 / charts and alerts", alt: "A 30-day price chart, an intraday chart, and a price-drop alert in the chat" },
+  { src: "/habbo-tracker/watch.jpg", label: "4 / watchlist", alt: "Setting a watch on an item and viewing the current watchlist" },
 ];
 
 const steps = [
   {
     n: "1",
     title: "search",
-    body: "type part of a name and a ranked search (exact, then prefix, then substring) picks the right furni out of fifteen thousand. up to ten results, priced in a single batched api call, never one request per item.",
+    body: "type part of an item's name. the bot searches about fifteen thousand items, showing exact matches first, then names that start with what you typed, then names that contain it. it prices up to ten results with a single API call.",
   },
   {
     n: "2",
     title: "chart",
-    body: "/history draws a 30-day price chart as a png. cloudflare workers can't draw, so the bot builds a chart.js config and quickchart renders it. watched items get a second, intraday chart from the bot's own 30-minute snapshots.",
+    body: "/history sends a 30-day price chart as an image. Cloudflare Workers can't draw images, so the bot builds a Chart.js config and QuickChart renders it. items you watch also get an intraday chart from prices the bot saves every 30 minutes.",
   },
   {
     n: "3",
     title: "watch",
-    body: "set a price threshold and a cron checks every 30 minutes. alerts fire once per crossing, then re-arm when the price recovers, so a cheap week doesn't mean forty identical pings.",
+    body: "set a target price and the bot checks every 30 minutes. you get one alert when the price drops below it, and another only after it has gone back up and dropped again, so you don't get the same message over and over.",
   },
 ];
 ---
@@ -40,14 +40,14 @@ const steps = [
         <span class="m-label"><span class="lb">[</span> project <span class="hl">7</span> <span class="lb">]</span></span>
         <h1 class="project-title display">habbo mp<br />tracker<span class="serif acid">.</span></h1>
         <p class="project-desc">
-          a telegram bot for habbo.com's player marketplace. type a furni
-          name, get prices in seconds: ranked search, 30-day trend charts,
-          inline lookups from any chat, and alerts that ping you when
-          something drops below your price.
+          a Telegram bot for Habbo's player marketplace. type an item's
+          name to see its price and a 30-day price chart, or set a target
+          price and get an alert when it drops below. it also works inline
+          in any Telegram chat.
         </p>
         <p class="project-note m-note">
-          live on telegram, read commands open to everyone (rate limited).
-          watches stay whitelisted so strangers can't farm my cron.
+          it's live on Telegram. anyone can look up prices, with a rate
+          limit, but price alerts are only open to people i've approved.
         </p>
         <a href="/projects" class="back-link m-label">&larr; all projects</a>
       </div>
@@ -79,7 +79,7 @@ const steps = [
     <span class="sec-ghost display" aria-hidden="true">how</span>
     <div class="sec-head" data-reveal>
       <span class="m-label"><span class="lb">[</span> how <span class="lb">/</span> it works <span class="lb">]</span></span>
-      <span class="m-label">three steps, no spreadsheet</span>
+      <span class="m-label">3 steps</span>
     </div>
     <div class="steps-list">
       {steps.map((s) => (

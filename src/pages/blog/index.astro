@@ -15,22 +15,22 @@ function readMinutes(body: string | undefined) {
   return Math.max(1, Math.round(words / 200));
 }
 ---
-<BaseLayout title="Gosvindraj | Blog" description="Opinions, observations, and things I'm working through. Written by hand, no AI.">
+<BaseLayout title="Gosvindraj | Blog" description="Gosvindraj's blog: opinions and things I'm thinking through, written without AI.">
 
   <section id="blog-head">
     <div class="bh-top">
-      <span class="m-label"><span class="lb">[</span> writing <span class="lb">/</span> unfiltered <span class="lb">]</span></span>
+      <span class="m-label"><span class="lb">[</span> writing <span class="lb">/</span> blog <span class="lb">]</span></span>
       <span class="m-label">{posts.length} {posts.length === 1 ? "entry" : "entries"}</span>
     </div>
     <div class="bh-title-row">
       <h1 class="bh-display display">
         <span class="line-mask"><span class="line">blog<span class="acid">.</span></span></span>
       </h1>
-      <p class="bh-aside m-note">brain dumps, unfiltered.</p>
+      <p class="bh-aside m-note">written without AI.</p>
     </div>
     <p class="bh-sub">
-      opinions, observations, things i'm figuring out. written by me,
-      not AI, so expect imperfections. that's the point.
+      posts about things i've noticed or am still thinking through. i
+      write all of them myself.
     </p>
   </section>
 
@@ -56,8 +56,8 @@ function readMinutes(body: string | undefined) {
       ))}
 
       <div class="post-coming" data-reveal>
-        <span class="m-label"><span class="lb">[</span> {posts.length + 1} <span class="lb">/</span> compiling <span class="lb">]</span></span>
-        <span class="post-coming-note m-note">the next brain dump has no ETA. that's the charm.</span>
+        <span class="m-label"><span class="lb">[</span> {posts.length + 1} <span class="lb">/</span> next <span class="lb">]</span></span>
+        <span class="post-coming-note m-note">no date for the next post yet.</span>
       </div>
     </div>
   </section>

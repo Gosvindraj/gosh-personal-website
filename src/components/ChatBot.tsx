@@ -41,7 +41,7 @@ export default function ChatBot() {
   const panelRef  = useRef<HTMLDivElement>(null);
   const fabRef    = useRef<HTMLButtonElement>(null);
 
-  // fade in shortly after mount so it doesn't fight the preloader
+  // fade in shortly after mount, once the page has settled
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 600);
     return () => clearTimeout(t);
@@ -237,7 +237,7 @@ export default function ChatBot() {
             </div>
             <div>
               <div style={{ fontSize: "13px", fontWeight: 600, color: T.text, lineHeight: 1.3, letterSpacing: "-0.01em" }}>
-                ask gosh
+                ask Gosh
               </div>
               <div style={{ fontSize: "9px", color: T.muted, letterSpacing: "0.14em", textTransform: "uppercase", fontFamily: FONT_MONO }}>
                 the automated me
@@ -284,7 +284,7 @@ export default function ChatBot() {
               }}>
                 [ transcript empty ]
               </div>
-              the bot version of gosh. ask about the projects, the human behind them, or where to say hi.
+              an AI chatbot that knows about Gosh and the projects on this site. ask it anything.
             </div>
           )}
 
@@ -379,7 +379,7 @@ export default function ChatBot() {
             value={input}
             onChange={handleInput}
             onKeyDown={handleKeyDown}
-            placeholder={isExhausted ? "session limit reached. reload to continue." : "ask about gosh..."}
+            placeholder={isExhausted ? "session limit reached. reload to continue." : "ask about Gosh..."}
             disabled={isExhausted || loading}
             rows={1}
             maxLength={MAX_CHARS}
