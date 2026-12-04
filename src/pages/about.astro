@@ -69,9 +69,7 @@ const timeline = [
 ];
 
 /* the toolkit: one flowing line of tools, filterable by group.
-   "poking" tools render outlined (still learning), the rest solid
-   (a project on this site uses them). each note is what shows up
-   when a tool is hovered or tapped */
+   each note is what shows up when a tool is hovered or tapped */
 type Group = "built" | "ai" | "uni" | "poking";
 const tools: { name: string; group: Group; note: string }[] = [
   { name: "TypeScript", group: "built", note: "used in almost every project on this site." },
@@ -128,7 +126,7 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
 <BaseLayout title="Gosvindraj | About" description="About Gosvindraj (Gosh), from Penang: a computer science degree in AI, a masters in AI and cybersecurity, directing ConvEx twice, three years in web3, and building apps with AI.">
 
   <!-- ── intro ─────────────────────────────────── -->
-  <section id="about-intro">
+  <section id="about-intro" data-hero>
     <div class="intro-top">
       <span class="m-label"><span class="lb">[</span> about <span class="lb">/</span> me <span class="lb">]</span></span>
       <span class="m-label">penang, malaysia</span>
@@ -157,7 +155,7 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
   </section>
 
   <!-- ── timeline ──────────────────────────────── -->
-  <section class="sec sec-ghosted" id="about-journey">
+  <section class="sec sec-ghosted" id="about-journey" data-hero-rule>
     <span class="sec-ghost display" aria-hidden="true">journey</span>
     <div class="sec-head" data-reveal>
       <span class="m-label"><span class="lb">[</span> 1 <span class="lb">/</span> timeline <span class="lb">]</span></span>
@@ -166,7 +164,7 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
 
     <div class="tl-wrap">
       <!-- sticky odometer: rolls through the years as entries pass -->
-      <div class="tl-sticky" aria-hidden="true">
+      <div class="tl-sticky" aria-hidden="true" data-reveal>
         <span class="tl-big-mask"><span class="tl-big-year display" id="tl-big-year">{timeline[0].year}</span></span>
         <span class="m-label"><span class="hl" id="tl-step">1</span> <span class="lb">/</span> {timeline.length}</span>
       </div>
@@ -199,9 +197,9 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
     </div>
 
     <p class="build-lead" data-reveal>
-      i build most things with AI coding tools. i decide what to make,
-      check the code the AI writes, and test it until it works. the blog
-      is different: i write every post myself.
+      i used to write all my code by hand. these days i build with AI
+      coding tools instead. i decide what to make, check the code the AI
+      writes, and test it until it works.
     </p>
 
     <div class="tk" id="toolkit" data-reveal>
@@ -216,16 +214,15 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
       <ul class="tk-cloud">
         {tools.map((t) => (
           <li>
-            <button type="button" class:list={["tk-word", t.group === "poking" && "is-outline"]} data-group={t.group} data-note={t.note}>{t.name}</button>
+            <button type="button" class="tk-word" data-group={t.group} data-note={t.note}>{t.name}</button>
           </li>
         ))}
       </ul>
 
       <p class="tk-caption" aria-live="polite">
         <span class="tk-cap-name m-label"></span>
-        <span class="tk-cap-note">hover over a tool to see where i've used it.</span>
+        <span class="tk-cap-note" data-touch="tap a tool to see where i've used it.">hover over a tool to see where i've used it.</span>
       </p>
-      <p class="tk-legend m-note">solid: used in a project. outline: still learning.</p>
     </div>
   </section>
 
@@ -237,9 +234,9 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
       <span class="m-label">hobbies and volunteering</span>
     </div>
 
-    <div class="off-grid" id="off-grid">
+    <div class="off-grid" id="off-grid" data-reveal>
       {offline.map((item) => (
-        <article class:list={["off-card", { "is-wide": item.wide }]} data-reveal>
+        <article class:list={["off-card", { "is-wide": item.wide }]}>
           <span class="off-key m-label"><span class="lb">[</span> {item.k} <span class="lb">]</span></span>
           <p class="off-fig display">
             {item.pre && <span class="off-affix">{item.pre}</span>}<span class="off-num" data-count={item.count ? item.fig : undefined}>{item.fig}</span>{item.suf && <span class="off-affix">{item.suf}</span>}
@@ -516,19 +513,14 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
     border: 0;
     padding: 0;
     cursor: pointer;
-    transition: color 0.3s ease, opacity 0.4s ease, -webkit-text-stroke-color 0.3s ease;
+    transition: color 0.3s ease, opacity 0.4s ease;
   }
-
-  /* still learning: outlined, not filled */
-  .tk-word.is-outline { color: transparent; -webkit-text-stroke: 1px var(--ink); }
 
   .tk-word.dim { opacity: 0.12; }
 
-  .tk-word.on { color: var(--acid); -webkit-text-stroke-color: var(--acid); }
-  .tk-word.is-outline.on { color: transparent; }
+  .tk-word.on { color: var(--acid); }
 
-  @media (hover: hover) { .tk-word:hover { color: var(--acid); -webkit-text-stroke-color: var(--acid); } }
-  @media (hover: hover) { .tk-word.is-outline:hover { color: transparent; } }
+  @media (hover: hover) { .tk-word:hover { color: var(--acid); } }
 
   .tk-word:focus-visible { outline: 1px solid var(--acid); outline-offset: 0.12em; }
 
@@ -757,6 +749,10 @@ const eqBars = [38, 72, 54, 90, 46, 64, 100, 58, 80, 42, 70, 96, 52, 84, 60, 36,
     const words = Array.from(tk.querySelectorAll<HTMLButtonElement>(".tk-word"));
     const capName = tk.querySelector<HTMLElement>(".tk-cap-name")!;
     const capNote = tk.querySelector<HTMLElement>(".tk-cap-note")!;
+    /* phones have no hover, so the hint asks for a tap instead */
+    if (!window.matchMedia("(hover: hover)").matches && capNote.dataset.touch) {
+      capNote.textContent = capNote.dataset.touch;
+    }
     const fallback = capNote.textContent ?? "";
     let pinned: HTMLButtonElement | null = null;
 

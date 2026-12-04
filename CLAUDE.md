@@ -63,11 +63,11 @@ Buttons (in `global.css`): `.btn-solid` (filled acid, inverts to outline on hove
 - Global `<head>` with SEO meta, Open Graph, JSON-LD structured data
 - The `intro-seen` session flag: the homepage's intro plays once per session, only when the visit starts on `/` (every other page sets the flag; the homepage passes `hasIntro`). There is no preloader: it was removed because its screen flashed on every hard reload
 - Custom cursor (dot + lerped ring + click ripple), film-grain overlay
-- Footer bar (copyright + social links), suppressed with the `hideFooter` prop (connect and 404 use it)
+- Footer bar (copyright only: contact links live on /connect), suppressed with the `hideFooter` prop (connect and 404 use it)
 - `<Navbar>` and `<ChatBot>` — both persist across page navigations. `<ChatBot>` is suppressed with the `hideChat` prop on pages that already offer their own "get in touch" surface (connect uses it; its FAB also collided with the submit button)
 - GSAP `ScrollTrigger` cleanup/refresh hooks on `astro:before-swap` / `astro:page-load`
 - Scroll reset: `history.scrollRestoration = "manual"` plus a forced scroll-to-top on forward navigations (skipped for back/forward and hash links), because the router's own reset can lose a race with `ScrollTrigger` recalculating and leave a page opened mid-scroll
-- A shared reveal helper: any element with `data-reveal` rises in on scroll (optional `data-reveal-delay`); elements stay visible without JS
+- A shared reveal helper: any element with `data-reveal` rises in on scroll (optional `data-reveal-delay`); elements stay visible without JS. A page whose header has its own entrance timeline marks that header `data-hero`, and `data-reveal` content already on screen at load then waits for it, so the page fills in top to bottom. Content below a hero that should wait needs `data-reveal`; anything without it shows immediately. The hairline under the hero (whichever element's `border-top` draws it) is marked `data-hero-rule` and fades in with that content
 
 ### Motion rules
 - Every page script checks `prefers-reduced-motion` and skips or finalizes animations when set; global CSS also kills CSS animations under it.
@@ -80,7 +80,7 @@ The header uses `transition:persist`, so its script binds listeners **once at mo
 
 Three things the menu does that are easy to break:
 - **Listeners are delegated to `document`**, and `#nav-toggle`/`#nav-overlay` are re-queried on every use rather than captured once. `transition:persist` *should* make direct binding safe, but if persistence ever silently fails the captured node goes stale and the menu button dies with no recovery. Delegation removes that failure mode.
-- **Opening pushes a throwaway history entry** (`history.pushState`), so the Android back button / back-swipe pops *that* and closes the menu instead of navigating away or leaving the site. A `popstate` listener closes the menu; closing via toggle/Escape unwinds the entry with `history.back()`. Do **not** call `history.back()` when the close came from tapping a nav link — it cancels Astro's async navigation.
+- **Opening pushes a throwaway history entry** (`history.pushState`), so the Android back button / back-swipe pops *that* and closes the menu instead of navigating away or leaving the site. A `popstate` listener closes the menu; closing via toggle/Escape unwinds the entry with `history.back()`. Do **not** call `history.back()` when the close came from tapping a nav link — it cancels Astro's async navigation. Astro's router treats every popstate with a non-null state as a navigation and re-renders the page (replaying its entrance), so while the menu is open the entry underneath holds `null` state (the router skips those) and gets its real state back once the menu closes. The handler also runs in the capture phase with `stopImmediatePropagation`, but that alone isn't enough: listener order on `window` isn't reliable across browsers.
 - **Opening adds `.nav-open` to `<body>`**, which hides the ChatBot FAB (it has a higher z-index than the overlay). That rule needs `!important` because the FAB's `display` comes from React inline styles.
 
 ### Styles

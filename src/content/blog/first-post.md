@@ -1,7 +1,7 @@
 ---
 title: "The First Ever Post"
 date: 2026-06-14
-description: "The start of something new built on top of an old foundation."
+description: "the start of something new built on top of an old foundation."
 tags: [""]
 ---
 

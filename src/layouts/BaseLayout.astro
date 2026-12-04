@@ -121,12 +121,6 @@ const jsonLd = [
     <footer id="site-footer">
       <div class="foot-bottom">
         <span>&copy; {new Date().getFullYear()} gosvindraj</span>
-        <div class="foot-socials">
-          <a href="mailto:gosh@gosvindraj.com">email</a>
-          <a href="https://github.com/Gosvindraj" target="_blank" rel="noopener">github</a>
-          <a href="https://www.linkedin.com/in/gosvindraj-m-3306b9280/" target="_blank" rel="noopener">linkedin</a>
-          <a href="https://www.instagram.com/gosv7ndraj/" target="_blank" rel="noopener">instagram</a>
-        </div>
       </div>
     </footer>
     )}
@@ -207,11 +201,32 @@ const jsonLd = [
       /* ── shared reveal helper ─────────────────────
          any element with [data-reveal] rises in on scroll.
          optional data-reveal-delay (seconds). content stays
-         visible without JS since hiding happens here. */
+         visible without JS since hiding happens here.
+         on pages whose header has its own entrance ([data-hero]),
+         anything already on screen at load waits for that
+         entrance, so the page fills in top to bottom instead of
+         the lower content landing before the header's text */
+      const HERO_LEAD = 0.75;
       function initReveals() {
         if (reduced) return;
+        const hero = document.querySelector<HTMLElement>("[data-hero]");
+        /* the hairline under the header is a top border on whatever
+           follows it, marked [data-hero-rule]: fade it in with the
+           rest instead of having it sit there before anything else
+           has arrived */
+        const rule = hero ? document.querySelector<HTMLElement>("[data-hero-rule]") : null;
+        if (rule && rule.getBoundingClientRect().top < window.innerHeight) {
+          const color = getComputedStyle(rule).borderTopColor;
+          gsap.fromTo(rule,
+            { borderTopColor: "rgba(0, 0, 0, 0)" },
+            { borderTopColor: color, duration: 0.6, delay: HERO_LEAD, ease: "power2.out", clearProps: "borderTopColor" }
+          );
+        }
+        let queued = 0;
         document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
-          const delay = parseFloat(el.dataset.revealDelay ?? "0");
+          let delay = parseFloat(el.dataset.revealDelay ?? "0");
+          const onScreen = el.getBoundingClientRect().top < window.innerHeight * 0.88;
+          if (hero && onScreen && !hero.contains(el)) delay += HERO_LEAD + 0.08 * queued++;
           gsap.fromTo(el,
             { opacity: 0, y: 26 },
             {
