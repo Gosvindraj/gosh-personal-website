@@ -224,9 +224,20 @@ const jsonLd = [
         }
         let queued = 0;
         document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
-          let delay = parseFloat(el.dataset.revealDelay ?? "0");
-          const onScreen = el.getBoundingClientRect().top < window.innerHeight * 0.88;
-          if (hero && onScreen && !hero.contains(el)) delay += HERO_LEAD + 0.08 * queued++;
+          const delay = parseFloat(el.dataset.revealDelay ?? "0");
+          const onScreen = el.getBoundingClientRect().top < window.innerHeight;
+          /* already visible under a hero: play on a timer, not a scroll
+             trigger. the trigger measures the element after its 26px
+             drop, so one sitting near the bottom edge wouldn't fire
+             until the visitor scrolled, and then still had the hero
+             delay to sit through, landing after the entries below it */
+          if (hero && onScreen && !hero.contains(el)) {
+            gsap.fromTo(el,
+              { opacity: 0, y: 26 },
+              { opacity: 1, y: 0, duration: 0.7, delay: delay + HERO_LEAD + 0.08 * queued++, ease: "power3.out" }
+            );
+            return;
+          }
           gsap.fromTo(el,
             { opacity: 0, y: 26 },
             {
