@@ -211,67 +211,6 @@ button {
   background: var(--acid-dim);
 } }
 
-/* ── preloader ─────────────────────────────────── */
-#preloader {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: var(--bg);
-  will-change: transform;
-}
-/* a page with its own intro (the homepage) never shows this, not even
-   for the frame before the script runs */
-#preloader[data-skip] { display: none; }
-
-#preloader-count {
-  position: absolute;
-  left: var(--gutter);
-  bottom: 4rem;
-  font-family: var(--font-sans);
-  font-stretch: 112%;
-  font-weight: 740;
-  font-size: clamp(5rem, 16vw, 12rem);
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--acid);
-  will-change: contents, opacity;
-}
-
-#preloader-tag {
-  position: absolute;
-  right: var(--gutter);
-  bottom: 4.6rem;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-#preloader-bar {
-  position: absolute;
-  left: 0;
-  bottom: 3rem;
-  height: 1px;
-  width: 0%;
-  background: var(--acid);
-  will-change: width;
-}
-
-@media (max-width: 600px) {
-  #preloader-count {
-    left: 50%;
-    bottom: 50%;
-    transform: translate(-50%, 50%);
-  }
-
-  #preloader-tag {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-}
-
 /* ── cursor ────────────────────────────────────── */
 #cursor-dot {
   position: fixed;
@@ -426,6 +365,11 @@ header#site-nav {
   display: none;
   flex-direction: column;
   justify-content: center;
+  /* on a short screen (a small phone, or landscape) the links can
+     outgrow it: scroll instead of clipping, and "safe" keeps the top
+     link reachable (plain center would push it above the scroll start) */
+  justify-content: safe center;
+  overflow-y: auto;
   padding: var(--nav-height) var(--gutter) 3rem;
 }
 

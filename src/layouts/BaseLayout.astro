@@ -14,12 +14,12 @@ interface Props {
   description?: string;
   hideFooter?: boolean;
   hideChat?: boolean;
-  /* the page runs its own intro instead (the homepage) */
-  skipPreloader?: boolean;
+  /* the page plays the once-per-session intro (the homepage) */
+  hasIntro?: boolean;
   pageClass?: string;
 }
 
-const { title, description = "Gosvindraj's space on the internet. Projects, things I'm working on, and everything else that doesn't fit anywhere else.", hideFooter = false, hideChat = false, skipPreloader = false, pageClass = "" } = Astro.props;
+const { title, description = "Gosvindraj's space on the internet. Projects, things I'm working on, and everything else that doesn't fit anywhere else.", hideFooter = false, hideChat = false, hasIntro = false, pageClass = "" } = Astro.props;
 
 const siteUrl = "https://gosvindraj.com";
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
@@ -48,7 +48,7 @@ const jsonLd = [
     "@id": `${siteUrl}/#website`,
     "name": "Gosvindraj",
     "url": siteUrl,
-    "description": "Personal portfolio of Gosvindraj, developer and AI enthusiast.",
+    "description": "Gosvindraj's corner of the internet: the story, the things made, the writing, and what's going on now.",
     "author": { "@id": `${siteUrl}/#person` }
   }
 ];
@@ -75,14 +75,14 @@ const jsonLd = [
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="gosh. builds what's next. Gosvindraj's portfolio." />
+    <meta property="og:image:alt" content="gosh. builds what's next. Gosvindraj's site." />
     <meta property="og:site_name" content="Gosvindraj" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content="gosh. builds what's next. Gosvindraj's portfolio." />
+    <meta name="twitter:image:alt" content="gosh. builds what's next. Gosvindraj's site." />
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
@@ -103,12 +103,10 @@ const jsonLd = [
     <slot name="head" />
   </head>
   <body>
-    <!-- preloader: counts once per session, then wipes up -->
-    <div id="preloader" transition:persist data-skip={skipPreloader ? "" : undefined}>
-      <span id="preloader-count">0</span>
-      <span id="preloader-tag">gosvindraj / portfolio</span>
-      <div id="preloader-bar"></div>
-    </div>
+    <!-- the homepage's intro plays once per session, and only if the
+         visit starts there: any other page marks it seen. inline, so it
+         re-runs on every navigation and lands before the homepage checks -->
+    {!hasIntro && <script is:inline>sessionStorage.setItem("intro-seen", "1");</script>}
 
     <!-- custom cursor -->
     <div id="cursor-dot"  transition:persist></div>
@@ -279,53 +277,6 @@ const jsonLd = [
         });
       }
       document.addEventListener("astro:page-load", initGhosts);
-
-      /* ── preloader ──────────────────────────────── */
-      /* one intro per session: this, or the homepage's own (which skips
-         this and sets intro-seen itself). checked on every page load, not
-         just the first: when the first page had no preloader, the next
-         page brings a fresh one that must be hidden too */
-      function runPreloader() {
-        const preloader = document.getElementById("preloader");
-        if (!preloader || preloader.dataset.done) return;
-        preloader.dataset.done = "1";
-        if (preloader.hasAttribute("data-skip")) {
-          preloader.style.display = "none";
-          return;
-        }
-        if (sessionStorage.getItem("intro-seen") || reduced) {
-          preloader.style.display = "none";
-          sessionStorage.setItem("intro-seen", "1");
-        } else {
-          const bar     = document.getElementById("preloader-bar")!;
-          const countEl = document.getElementById("preloader-count")!;
-          document.body.style.overflow = "hidden";
-
-          const counter = { val: 0 };
-
-          gsap.timeline({
-            onComplete: () => {
-              preloader.style.display = "none";
-              document.body.style.overflow = "";
-              sessionStorage.setItem("intro-seen", "1");
-            },
-          })
-            .to(bar, { width: "100%", duration: 1.1, ease: "power2.inOut" })
-            .to(counter, {
-              val: 100,
-              duration: 1.1,
-              ease: "power2.inOut",
-              onUpdate() {
-                countEl.textContent = Math.round(counter.val).toString();
-              },
-            }, "<")
-            .to({}, { duration: 0.15 })
-            .to([countEl, "#preloader-tag", bar], { opacity: 0, duration: 0.25, ease: "power2.in" })
-            .to(preloader, { yPercent: -100, duration: 0.65, ease: "expo.inOut" }, "-=0.05");
-        }
-      }
-      runPreloader();
-      document.addEventListener("astro:page-load", runPreloader);
 
       /* ── cursor ─────────────────────────────────── */
       const dot  = document.getElementById("cursor-dot")!;

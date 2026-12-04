@@ -10,7 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Writing style
 
 - **No em dashes (`—`)** anywhere in user-facing text. Use a comma, colon, or period instead.
-- User-facing copy is lowercase, conversational, a little irreverent. Match that voice.
+- User-facing copy is lowercase, plain and direct: write it the way you'd say it to a friend. No slogan lines (`built to learn, not to impress`), no cute asides or jokes (`yes, actually`, `allegedly i have a life`), and no strings of comma-separated fragments. Full, simple sentences. The homepage is the exception, kept as is.
+- **Lowercase is only for sentence starts and "i".** Proper nouns and acronyms keep their real case in body text: names (Gosh, Gosvindraj), places (Penang, Malaysia, KL, USM), products and tools (Avalanche, Telegram, Habbo, React, Cloudflare Workers, D1), acronyms (AI, API, HTTP). Text that CSS case-forces (`.m-label`, `.display`, tags) doesn't matter either way.
 - **No zero-padded numbering** (`01`, `02`, `007`). Plain numbers only: `1`, `2`, `[ project 3 ]`. The padded style reads as generic AI-template design.
 
 ## Commands
@@ -60,10 +61,10 @@ Buttons (in `global.css`): `.btn-solid` (filled acid, inverts to outline on hove
 ### Layout and shared chrome
 `src/layouts/BaseLayout.astro` is the single layout wrapping every page. It owns:
 - Global `<head>` with SEO meta, Open Graph, JSON-LD structured data
-- Preloader (giant acid counter, curtain wipe; runs once per session via `sessionStorage`, skipped for reduced motion)
+- The `intro-seen` session flag: the homepage's intro plays once per session, only when the visit starts on `/` (every other page sets the flag; the homepage passes `hasIntro`). There is no preloader: it was removed because its screen flashed on every hard reload
 - Custom cursor (dot + lerped ring + click ripple), film-grain overlay
-- Footer bar (copyright + social links), suppressed with the `hideFooter` prop (contact and 404 use it)
-- `<Navbar>` and `<ChatBot>` — both persist across page navigations. `<ChatBot>` is suppressed with the `hideChat` prop on pages that already offer their own "get in touch" surface (contact uses it; its FAB also collided with the submit button)
+- Footer bar (copyright + social links), suppressed with the `hideFooter` prop (connect and 404 use it)
+- `<Navbar>` and `<ChatBot>` — both persist across page navigations. `<ChatBot>` is suppressed with the `hideChat` prop on pages that already offer their own "get in touch" surface (connect uses it; its FAB also collided with the submit button)
 - GSAP `ScrollTrigger` cleanup/refresh hooks on `astro:before-swap` / `astro:page-load`
 - Scroll reset: `history.scrollRestoration = "manual"` plus a forced scroll-to-top on forward navigations (skipped for back/forward and hash links), because the router's own reset can lose a race with `ScrollTrigger` recalculating and leave a page opened mid-scroll
 - A shared reveal helper: any element with `data-reveal` rises in on scroll (optional `data-reveal-delay`); elements stay visible without JS
@@ -83,7 +84,7 @@ Three things the menu does that are easy to break:
 - **Opening adds `.nav-open` to `<body>`**, which hides the ChatBot FAB (it has a higher z-index than the overlay). That rule needs `!important` because the FAB's `display` comes from React inline styles.
 
 ### Styles
-`src/styles/global.css` is the single stylesheet, imported in `BaseLayout`. It holds tokens plus shared chrome (nav, overlay menu, footer, preloader, cursor, `.btn-solid`/`.btn-line`, `.sec`/`.sec-head` section scaffolding). All page-specific styles live in `<style>` blocks within each `.astro` file.
+`src/styles/global.css` is the single stylesheet, imported in `BaseLayout`. It holds tokens plus shared chrome (nav, overlay menu, footer, cursor, `.btn-solid`/`.btn-line`, `.sec`/`.sec-head` section scaffolding). All page-specific styles live in `<style>` blocks within each `.astro` file.
 
 ### ChatBot (`src/components/ChatBot.tsx`)
 The only React component. It posts to `/api/chat` (same-origin; the Pages Function lives in `functions/api/chat.ts` in this repo). Rate-limited client-side: 20 messages per session, 2 s cooldown, 500 char max. Session history persists to `localStorage`. Styled with inline React styles from a `T` object, whose values are **`var(--token)` / `color-mix()` references, not copied hex** — so a palette change needs no second edit here. Keep it that way. Auto-focus of the input is skipped on touch devices so opening the panel doesn't immediately raise the keyboard.

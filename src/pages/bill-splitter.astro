@@ -6,33 +6,33 @@ const botRepoUrl = "https://github.com/Gosvindraj/bill-splitter-bot";
 
 const shots = [
   { src: "/bill-splitter/scan.png", label: "1 / scan a receipt", alt: "Bill Splitter scan screen, ready to photograph a receipt" },
-  { src: "/bill-splitter/bill-detail.png", label: "2 / ai reads every line", alt: "An itemised receipt the app read from a photo, every line editable" },
-  { src: "/bill-splitter/split.png", label: "3 / split it your way", alt: "The split screen with even, custom, and item-by-item options" },
+  { src: "/bill-splitter/bill-detail.png", label: "2 / ai reads the receipt", alt: "An itemised receipt the app read from a photo, every line editable" },
+  { src: "/bill-splitter/split.png", label: "3 / choose a split", alt: "The split screen with even, custom, and item-by-item options" },
   { src: "/bill-splitter/settle.png", label: "4 / settle up", alt: "The settle-up screen showing who owes who across the trip" },
-  { src: "/bill-splitter/trip.png", label: "5 / group bills into trips", alt: "A trip grouping several bills together" },
-  { src: "/bill-splitter/home.png", label: "6 / everything, at a glance", alt: "The home screen listing recent bills and trips" },
+  { src: "/bill-splitter/trip.png", label: "5 / trips", alt: "A trip grouping several bills together" },
+  { src: "/bill-splitter/home.png", label: "6 / home screen", alt: "The home screen listing recent bills and trips" },
 ];
 
 const steps = [
   {
     n: "1",
     title: "scan",
-    body: "snap a photo of the receipt. a vision model (grok) reads every line item, the price, the quantity, and the tax, then hands you an editable draft instead of a blank form.",
+    body: "take a photo of the receipt. Grok's vision model reads each item with its price and quantity, plus the tax, and gives you a draft you can edit.",
   },
   {
     n: "2",
     title: "split",
-    body: "even, custom percentages, or item by item, so the person who didn't order the wagyu doesn't pay for the wagyu.",
+    body: "split evenly, by custom percentages, or item by item, so people only pay for what they ordered.",
   },
   {
     n: "3",
     title: "settle",
-    body: "one screen shows exactly who owes who, minimised across every bill in a trip. tap a debt as paid and it's done.",
+    body: "one screen shows who owes who across every bill in a trip, using the fewest payments possible. tap a debt to mark it as paid.",
   },
   {
     n: "4",
     title: "remember",
-    body: "bills and trips sync to a real backend behind real accounts, so the data survives longer than the group chat does.",
+    body: "bills and trips are saved to your account, so you won't lose them.",
   },
 ];
 
@@ -48,14 +48,14 @@ const steps = [
         <span class="m-label"><span class="lb">[</span> project <span class="hl">1</span> <span class="lb">]</span></span>
         <h1 class="project-title display">bill<br />splitter<span class="serif acid">.</span></h1>
         <p class="project-desc">
-          a mobile app for the who-owes-who problem: snap one receipt for an
-          itemised split, or bundle a whole trip's worth of bills and settle
-          everyone up across all of them. built with react native and expo,
-          backed by supabase, with grok doing the actual reading.
+          a mobile app for splitting bills with friends. take a photo of a
+          receipt to split it item by item, or group a trip's bills together
+          and work out who owes who across all of them. it's built with
+          React Native and Expo on Supabase, and Grok reads the receipts.
         </p>
         <p class="project-note m-note">
-          not on the app store. still lives in an expo dev build on my phone,
-          which felt honest enough to say outright.
+          it isn't on the App Store. for now it only runs as a development
+          build on my phone.
         </p>
         <a href="/projects" class="back-link m-label">&larr; all projects</a>
       </div>
@@ -75,8 +75,9 @@ const steps = [
               <div class="note-top">
                 <p class="note-title display">before<br />the app<span class="serif acid">.</span></p>
                 <p class="note-body m-note">
-                  the same problem, solved first with <a href={botUrl} target="_blank" rel="noopener noreferrer">@bayarakuwoi_bot</a>.
-                  it's locked to just me now, but the code's still worth a look.
+                  before the app, i solved this with a Telegram bot,
+                  <a href={botUrl} target="_blank" rel="noopener noreferrer">@bayarakuwoi_bot</a>.
+                  only i can use it now, but the code is public.
                 </p>
               </div>
               <a href={botRepoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert note-link">read the code <span aria-hidden="true">&#8599;</span></a>
@@ -93,7 +94,7 @@ const steps = [
     <span class="sec-ghost display" aria-hidden="true">how</span>
     <div class="sec-head" data-reveal>
       <span class="m-label"><span class="lb">[</span> how <span class="lb">/</span> it works <span class="lb">]</span></span>
-      <span class="m-label">four steps, no spreadsheet</span>
+      <span class="m-label">4 steps</span>
     </div>
     <div class="steps-list">
       {steps.map((s) => (

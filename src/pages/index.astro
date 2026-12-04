@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import StickMan from "../components/StickMan.astro";
 const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
 ---
-<BaseLayout title="Gosvindraj | Home" description="Gosvindraj's personal portfolio. Developer in Penang building at the intersection of AI and blockchain." pageClass="home" hideFooter={true} skipPreloader={true}>
+<BaseLayout title="Gosvindraj | Home" description="Gosvindraj's personal portfolio. Developer in Penang building at the intersection of AI and blockchain." pageClass="home" hideFooter={true} hasIntro={true}>
 
   <section id="hero">
     <p class="hero-eyebrow">hi, i'm gosh.</p>
@@ -18,7 +18,7 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
       <a href="/projects" class="btn-solid btn-solid-invert">the work <Fragment set:html={arrow} /></a>
       <a href="/about" class="btn-solid btn-solid-invert">the story <Fragment set:html={arrow} /></a>
     </div>
-    <a href="/contact" class="m-label hero-sayhi">say hi <span class="hl">&#8599;</span></a>
+    <a href="/connect" class="m-label hero-sayhi">let's connect <span class="hl">&#8599;</span></a>
   </section>
 
   <!-- the chat button sits out the intro: hidden from the first paint
@@ -176,8 +176,8 @@ const arrow = `<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24
 
     if (reduced) return;
 
-    /* one intro per session: this one, or the preloader if the visit
-       started on another page */
+    /* one intro per session, and only when the visit starts here
+       (BaseLayout marks it seen on every other page) */
     const playIntro = !sessionStorage.getItem("intro-seen");
     sessionStorage.setItem("intro-seen", "1");
 

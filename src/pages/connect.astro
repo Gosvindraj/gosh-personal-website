@@ -1,19 +1,19 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
-<BaseLayout title="Gosvindraj | Contact" description="Get in touch with Gosvindraj. Open to collabs, questions, and interesting problems." hideChat={true}>
+<BaseLayout title="Gosvindraj | Connect" description="Connect with Gosvindraj (Gosh) about projects, collaborations, or just to chat." hideChat={true}>
   <section id="contact">
 
     <div class="contact-head">
       <div class="ch-top">
-        <span class="m-label"><span class="lb">[</span> contact <span class="lb">/</span> open channel <span class="lb">]</span></span>
+        <span class="m-label"><span class="lb">[</span> connect <span class="lb">/</span> reach out <span class="lb">]</span></span>
         <span class="m-label">open to collabs</span>
       </div>
       <div class="ch-title-row">
         <h1 class="ch-display display">
-          <span class="line-mask"><span class="line">say hi<span class="acid">.</span></span></span>
+          <span class="line-mask"><span class="line">connect<span class="acid">.</span></span></span>
         </h1>
-        <p class="ch-aside m-note">i read everything, and i actually reply.</p>
+        <p class="ch-aside m-note">drop me a message and i'll get back to you.</p>
       </div>
     </div>
 
@@ -24,18 +24,18 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <form id="contact-form" autocomplete="off">
           <div class="field">
             <label for="name" class="field-label m-label">1 <span class="lb">/</span> name</label>
-            <input type="text" id="name" name="name" placeholder="what do i call you?" required />
+            <input type="text" id="name" name="name" placeholder="your name" required />
           </div>
           <div class="field">
             <label for="email" class="field-label m-label">2 <span class="lb">/</span> email</label>
-            <input type="email" id="email" name="email" placeholder="where do i reply?" required />
+            <input type="email" id="email" name="email" placeholder="your email" required />
           </div>
           <div class="field">
             <label for="message" class="field-label m-label">3 <span class="lb">/</span> message</label>
             <textarea id="message" name="message" rows="4" placeholder="what's on your mind?" required></textarea>
           </div>
           <button type="submit" class="btn-solid">
-            send it <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            send <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
         </form>
         <div id="response-message" role="status"></div>
@@ -43,12 +43,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
       <aside class="contact-aside">
         <div class="aside-block">
-          <span class="m-label">direct</span>
+          <span class="m-label">email me</span>
           <a href="mailto:gosh@gosvindraj.com" class="aside-mail">gosh@gosvindraj.com</a>
         </div>
 
         <div class="aside-block">
-          <span class="m-label">elsewhere</span>
+          <span class="m-label">find me on</span>
           <ul class="aside-links">
             <li><a href="https://www.linkedin.com/in/gosvindraj-m-3306b9280/" target="_blank" rel="noopener">linkedin <span class="al-handle">gosvindraj-m <span aria-hidden="true">&#8599;</span></span></a></li>
             <li><a href="https://www.instagram.com/gosv7ndraj/" target="_blank" rel="noopener">instagram <span class="al-handle">@gosv7ndraj <span aria-hidden="true">&#8599;</span></span></a></li>
@@ -397,16 +397,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           setTimeout(() => {
             form.style.display = "none";
             msg.className = "response-success fade-in";
-            msg.textContent = "message sent. i'll get back to you soon.";
+            msg.textContent = "message sent. thanks for reaching out!";
           }, 400);
         } else {
           msg.className = "response-error";
-          msg.textContent = "something went wrong. please try again.";
+          msg.textContent = "that didn't go through. mind trying again?";
           setTimeout(() => { msg.className = ""; msg.textContent = ""; }, 4000);
         }
       } catch {
         msg.className = "response-error";
-        msg.textContent = "something went wrong. please try again.";
+        msg.textContent = "that didn't go through. mind trying again?";
         setTimeout(() => { msg.className = ""; msg.textContent = ""; }, 4000);
       }
     });

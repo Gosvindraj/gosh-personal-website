@@ -4,12 +4,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 const repoUrl = "https://github.com/Gosvindraj/expense-tracker";
 
 const shots = [
-  { src: "/expense-tracker/home.png", label: "1 / dashboard at a glance", alt: "The dashboard: total spent this month, a spending chart, and a category breakdown" },
-  { src: "/expense-tracker/add.png", label: "2 / log a spend in seconds", alt: "Adding an expense with a calculator-style amount pad and a category picker" },
-  { src: "/expense-tracker/list.png", label: "3 / every expense, searchable", alt: "The full expense list grouped by day, with running totals" },
-  { src: "/expense-tracker/plan.png", label: "4 / budgets that warn you", alt: "Per-category budgets with progress bars and a six-month pass/fail history" },
-  { src: "/expense-tracker/recurring.png", label: "5 / recurring, on autopilot", alt: "Recurring rules for subscriptions and bills, with a next-30-days projection" },
-  { src: "/expense-tracker/categories.png", label: "6 / categories, your way", alt: "Custom categories with an emoji and colour picker" },
+  { src: "/expense-tracker/home.png", label: "1 / dashboard", alt: "The dashboard: total spent this month, a spending chart, and a category breakdown" },
+  { src: "/expense-tracker/add.png", label: "2 / adding an expense", alt: "Adding an expense with a calculator-style amount pad and a category picker" },
+  { src: "/expense-tracker/list.png", label: "3 / expense list", alt: "The full expense list grouped by day, with running totals" },
+  { src: "/expense-tracker/plan.png", label: "4 / budgets", alt: "Per-category budgets with progress bars and a six-month pass/fail history" },
+  { src: "/expense-tracker/recurring.png", label: "5 / recurring expenses", alt: "Recurring rules for subscriptions and bills, with a next-30-days projection" },
+  { src: "/expense-tracker/categories.png", label: "6 / categories", alt: "Custom categories with an emoji and colour picker" },
   { src: "/expense-tracker/backups.png", label: "7 / nightly backups", alt: "Backup status showing the last snapshot, with JSON and CSV export" },
 ];
 
@@ -17,22 +17,22 @@ const steps = [
   {
     n: "1",
     title: "track",
-    body: "a calculator-style amount pad (type 4 5 . 9 0, not tap-tap-tap through a stepper), a category picker, and it's logged. installs as a PWA and the app shell works offline; the api is online-only by design.",
+    body: "type the amount on a calculator-style keypad, pick a category, and it's saved. it installs as a PWA and opens offline, but saving needs a connection.",
   },
   {
     n: "2",
     title: "see",
-    body: "monthly totals, a category breakdown, and a spending chart you can actually zoom: drill from year to month to day, with a dynamic y-axis and a horizontal scroller once bars get narrow.",
+    body: "see your monthly totals, your spending by category, and a chart you can zoom from a year down to a single day.",
   },
   {
     n: "3",
     title: "plan",
-    body: "per-category budgets with progress bars, a six-month pass/fail history at a glance, and recurring expenses that materialise themselves on schedule, month-end dates handled correctly.",
+    body: "set a budget for each category and track it with progress bars and a six-month history. recurring expenses are added automatically on their due date.",
   },
   {
     n: "4",
-    title: "own it",
-    body: "nightly snapshots to cloud storage, JSON/CSV export any time. no subscription wall to see last month's spending, because this version doesn't have one.",
+    title: "back up",
+    body: "the data is backed up to cloud storage every night, and you can export it as JSON or CSV at any time.",
   },
 ];
 ---
@@ -47,14 +47,14 @@ const steps = [
         <span class="m-label"><span class="lb">[</span> project <span class="hl">6</span> <span class="lb">]</span></span>
         <h1 class="project-title display">expense<br />tracker<span class="serif acid">.</span></h1>
         <p class="project-desc">
-          the app I actually use to track where my money goes. built after
-          the paywalled app I was using locked basic filtering behind a
-          subscription: react on the front end, hono + cloudflare workers,
-          d1, and r2 on the back, no framework I didn't need.
+          the app i use to track my spending. i built it after the
+          budgeting app i was using put basic filtering behind a
+          subscription. the front end is React, and the back end runs on
+          Hono and Cloudflare Workers, with D1 and R2 for storage.
         </p>
         <p class="project-note m-note">
-          this is my personal finance data, so it stays private behind auth.
-          screenshots here run on generated sample data, not my real spending.
+          it holds my real finances, so it's private and needs a login.
+          the screenshots use made-up sample data.
         </p>
         <a href="/projects" class="back-link m-label">&larr; all projects</a>
       </div>
@@ -85,7 +85,7 @@ const steps = [
     <span class="sec-ghost display" aria-hidden="true">how</span>
     <div class="sec-head" data-reveal>
       <span class="m-label"><span class="lb">[</span> how <span class="lb">/</span> it works <span class="lb">]</span></span>
-      <span class="m-label">four steps, no subscription</span>
+      <span class="m-label">4 steps</span>
     </div>
     <div class="steps-list">
       {steps.map((s) => (

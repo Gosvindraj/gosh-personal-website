@@ -1,0 +1,165 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+/* a "now" page: what's taking up time this month. update the date
+   with the list, so a stale page at least says it's stale */
+const updated = "december 2026";
+
+const now: { k: string; v: string }[] = [];
+---
+
+<BaseLayout title="Gosvindraj | Now" description="What Gosvindraj (Gosh) is working on and spending time on right now.">
+
+  <section id="now-intro">
+    <div class="intro-top">
+      <span class="m-label"><span class="lb">[</span> now <span class="lb">/</span> this month <span class="lb">]</span></span>
+      <span class="m-label">last updated: <span class="hl">{updated}</span></span>
+    </div>
+
+    <div class="intro-title-row">
+      <h1 class="intro-display display">
+        <span class="line-mask"><span class="line">now<span class="acid">.</span></span></span>
+      </h1>
+      <p class="intro-aside m-note">what i'm doing these days.</p>
+    </div>
+
+    <p class="intro-bio">
+      what i'm spending my time on at the moment. if it looks out of
+      date, let me know.
+    </p>
+  </section>
+
+  <section class="sec" id="now-list">
+    {now.length === 0 && <p class="now-empty m-note">nothing here yet. check back soon.</p>}
+    <div class="off-list">
+      {now.map((item) => (
+        <div class="off-row" data-reveal>
+          <span class="off-key">{item.k}</span>
+          <span class="off-val">{item.v}</span>
+        </div>
+      ))}
+    </div>
+
+    <p class="now-foot m-note" data-reveal>
+      this is a now page, an idea from Derek Sivers. more of them at
+      <a href="https://nownownow.com/about" target="_blank" rel="noopener noreferrer">nownownow.com</a>.
+    </p>
+  </section>
+
+</BaseLayout>
+
+<style>
+  #now-intro {
+    padding: clamp(2rem, 6vh, 3.5rem) var(--gutter) clamp(1rem, 3vh, 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.25rem, 3.5vh, 2rem);
+  }
+
+  .intro-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .intro-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: clamp(1rem, 2.5vw, 2rem);
+    flex-wrap: wrap;
+  }
+
+  .intro-display { font-size: clamp(2.4rem, 5.5vw, 4.2rem); }
+
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+
+  .line { display: block; }
+
+  .intro-bio {
+    max-width: 58ch;
+    font-size: clamp(0.95rem, 1.7vw, 1.1rem);
+    color: var(--dim);
+    line-height: 1.85;
+  }
+
+  .off-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+  }
+
+  .off-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 18rem) 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+    align-items: baseline;
+    transition: background 0.25s ease, padding-left 0.25s ease;
+  }
+
+  @media (hover: hover) { .off-row:hover { background: var(--surface); padding-left: 1.25rem; } }
+
+  .off-key {
+    font-family: var(--font-sans);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(1rem, 2.2vw, 1.35rem);
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+    color: var(--ink);
+  }
+
+  .off-val {
+    font-size: 0.88rem;
+    color: var(--dim);
+    line-height: 1.7;
+  }
+
+  .now-empty { margin-bottom: 1.5rem; }
+
+  .now-foot { margin-top: 2rem; }
+
+  .now-foot a {
+    color: var(--acid);
+    border-bottom: 1px solid var(--line-strong);
+    transition: border-color var(--transition);
+  }
+
+  @media (hover: hover) { .now-foot a:hover { border-color: var(--acid); } }
+
+  @media (max-width: 600px) {
+    .off-row { grid-template-columns: 1fr; gap: 0.4rem; }
+  }
+</style>
+
+<script>
+  import gsap from "gsap";
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function initNow() {
+    const intro = document.getElementById("now-intro");
+    if (!intro || reduced) return;
+
+    const lines = intro.querySelectorAll<HTMLElement>(".line");
+    const top   = intro.querySelector<HTMLElement>(".intro-top");
+    const bio   = intro.querySelectorAll<HTMLElement>(".intro-aside, .intro-bio");
+
+    gsap.set(top, { opacity: 0 });
+    gsap.set(bio, { opacity: 0, y: 20 });
+    gsap.set(lines, { yPercent: 110 });
+
+    gsap.timeline({ delay: 0.15 })
+      .to(lines, { yPercent: 0, duration: 0.85, stagger: 0.12, ease: "power4.out" })
+      .to(bio, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, "-=0.4")
+      .to(top, { opacity: 1, duration: 0.5, ease: "power2.out" }, "-=0.3");
+  }
+
+  document.addEventListener("astro:page-load", initNow);
+</script>
