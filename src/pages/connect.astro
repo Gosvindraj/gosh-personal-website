@@ -37,8 +37,8 @@ const arrowUp = arrow("up-right", 10, "al-arrow");
             <label for="message" class="field-label m-label">3 <span class="lb">/</span> message</label>
             <textarea id="message" name="message" rows="4" placeholder="what's on your mind?" required></textarea>
           </div>
-          <button type="submit" class="btn-solid">
-            send <Fragment set:html={arrow("right", 12)} />
+          <button type="submit" class="btn btn-primary">
+            send <Fragment set:html={arrow("right", 16)} />
           </button>
         </form>
         <div id="response-message" role="status"></div>
@@ -207,8 +207,6 @@ const arrowUp = arrow("up-right", 10, "al-arrow");
   #contact-form button[type="submit"] {
     width: 100%;
     justify-content: space-between;
-    padding: 1.1rem 1.5rem;
-    will-change: transform;
   }
 
   /* response */

@@ -138,6 +138,22 @@ const jsonLd = [
 
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+      /* buttons (.btn) spring back when let go: .is-releasing for a
+         moment after pointerup. delegated, so it covers buttons added
+         later too. the touchstart listener is what lets iOS show
+         :active (the press) on a tap */
+      const releaseTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+      const onRelease = (e: Event) => {
+        const b = (e.target as Element | null)?.closest?.(".btn");
+        if (!b) return;
+        b.classList.add("is-releasing");
+        clearTimeout(releaseTimers.get(b));
+        releaseTimers.set(b, setTimeout(() => b.classList.remove("is-releasing"), 200));
+      };
+      document.addEventListener("pointerup", onRelease);
+      document.addEventListener("pointercancel", onRelease);
+      document.addEventListener("touchstart", () => {}, { passive: true });
+
       /* mobile Safari in particular is eager to restore its own idea
          of scroll position on navigation, fighting the manual reset
          below. handing scroll restoration entirely to our own logic

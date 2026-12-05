@@ -971,15 +971,23 @@
     if (u < 0.25) hip = { x: x0, y: y0 - H * lerp(hs, 0.12, seg(0, 0.25)) };
     else if (u < 0.72) hip = { x: lerp(x0, (ex + x1) / 2, seg(0.25, 0.72)), y: lerp(y0 - H * 0.12, y1 - H * 0.14, seg(0.25, 0.72)) };
     else hip = { x: lerp((ex + x1) / 2, x1, seg(0.72, 1)), y: lerp(y1 - H * 0.14, y1 - H * hs, seg(0.72, 1)) };
+    /* nor his hip: it stays above the letter he's leaving until it's
+       out past the edge (easing off there, so it doesn't snap) */
+    hip.y = Math.min(hip.y, y0 - H * 0.08 + 3 * Math.max(0, (hip.x - ex) * f));
 
     /* lead foot: over the edge (out first, then down) onto the lower letter */
     const fx0 = x0 + f * H * 0.06, fx1 = x1 + f * H * 0.06;
     const v = seg(0.25, 0.55);
     const front = { x: lerp(fx0, fx1, ease(Math.min(1, v * 1.5))), y: lerp(y0, y1, ease(Math.max(0, v * 1.4 - 0.4))) - H * 0.05 * arc(0.25, 0.45) };
-    /* back foot: lifts once the hands have him, swings down after */
+    /* back foot: lifts once the hands have him, swings out over the
+       edge first and only then down (like the lead foot), so it never
+       cuts down across the face of the letter he's leaving */
     const bx0 = x0 - f * H * 0.06, bx1 = x1 - f * H * 0.08;
     const w = seg(0.4, 0.7);
-    const back = { x: lerp(bx0, bx1, w), y: lerp(y0, y1, ease(w)) - H * 0.08 * arc(0.4, 0.7) };
+    const back = { x: lerp(bx0, bx1, ease(Math.min(1, w * 1.5))), y: lerp(y0, y1, ease(Math.max(0, w * 1.4 - 0.4))) - H * 0.08 * arc(0.4, 0.7) };
+    /* and either foot, while it's still over that letter, stays on or
+       above its top */
+    for (const ft of [front, back]) if ((ft.x - ex) * f < H * 0.02) ft.y = Math.min(ft.y, y0);
 
     /* hands: on the edge of the tall letter, from the squat until he's
        down, then released */
@@ -1369,6 +1377,10 @@
     measure();
     if (st.kind === "hover") {
       resolveHover();
+    } else if (st.kind === "fall") {
+      /* falling while the word changed: what he was falling toward was
+         measured away. aim again at what's below him now */
+      fallFrom(st.vy, undefined, st.oops);
     } else if (st.kind !== "fall" && st.kind !== "hop" && st.kind !== "prehop" && st.kind !== "ledge" && st.kind !== "climb") {
       const s = rows[me.row]?.s[me.idx];
       if (s) me.y = s.y;
@@ -1714,6 +1726,17 @@
           .sort((a, b) => a.y - b.y)[0];
         /* an "oops" drop always ends in a crash landing and a daze */
         if (crossed) return land(crossed, st.vy, undefined, st.oops);
+        /* past the lowest letter without landing on anything (he was
+           over a gap in the word, or the word changed under him): never
+           fall on out of the headline. the word catches him, as when he's
+           on it as it changes (or he waits for the next one, if it's
+           between words) */
+        const deepest = allSurfs().reduce((m, q) => Math.max(m, q.y), -Infinity);
+        if (prevY <= deepest && me.y > deepest) {
+          if (!rows.some((r) => r.kind === "rot")) return respawn();
+          if (rotGone) { st = { kind: "hover", t: 0 }; return; }
+          return resolveHover();
+        }
         if (layer && me.y > layer.offsetHeight + H * 6) respawn();
         return;
       }
@@ -1894,8 +1917,28 @@
     if (st.kind === "stepdown") {
       const p = stepPlan(st);
       hip = { ...p.hip };
-      const [tb, sb] = ik(hip, p.back, f, Lt, 1);
-      const [tf2, sf] = ik(hip, p.front, f, Lt, 1);
+      /* a knee never goes into the letter he's climbing off. with the
+         back foot still up on it and his hip out past the edge, the
+         usual bend points that knee down through the letter's face:
+         there it rests on the top instead, as if kneeling on it. the
+         limit eases off past the edge, so nothing snaps */
+      const sd = st;
+      const leg = (end: { x: number; y: number }): [number, number] => {
+        const [t0, s0] = ik(hip, end, f, Lt, 1);
+        const kx = hip.x + Math.sin(t0) * Lt * f, ky = hip.y + Math.cos(t0) * Lt;
+        const floor = sd.y0 + 3 * Math.max(0, (kx - sd.ex) * f);
+        if (ky <= floor) return [t0, s0];
+        /* the knee on the floor line, a thigh's length from the hip, on
+           the side it was already on (so it slides, never snaps across) */
+        const dy = floor - hip.y;
+        if (dy >= Lt) return [t0, s0];
+        const side = (kx - hip.x) * f >= 0 ? 1 : -1;
+        const knee = { x: hip.x + side * Math.sqrt(Lt * Lt - dy * dy) * f, y: floor };
+        const t = Math.atan2((knee.x - hip.x) * f, knee.y - hip.y);
+        return [t, Math.atan2((end.x - knee.x) * f, end.y - knee.y)];
+      };
+      const [tb, sb] = leg(p.back);
+      const [tf2, sf] = leg(p.front);
       pose.th = [tb, tf2];
       pose.sh = [sb, sf];
     }

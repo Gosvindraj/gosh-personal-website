@@ -71,8 +71,8 @@ const steps = [
 
   <div class="habbo-cta" id="habbo-cta">
     <div class="project-links">
-      <a href={botUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">try it <Fragment set:html={arrow("up-right", 12)} /></a>
-      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">read the code <Fragment set:html={arrow("up-right", 12)} /></a>
+      <a href={botUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">try it <Fragment set:html={arrow("up-right", 14)} /></a>
+      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-secondary">read the code <Fragment set:html={arrow("up-right", 14)} /></a>
     </div>
   </div>
 
@@ -147,7 +147,7 @@ const steps = [
     transition: color var(--transition);
   }
 
-  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
+  @media (hover: hover) { .back-link:hover { color: var(--ink); } }
 
   /* ── filmstrip ──────────────────────────────────────────────── */
   .habbo-wrap {
@@ -231,16 +231,10 @@ const steps = [
      side by side instead. */
   .habbo-cta {
     display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
     justify-content: flex-start;
     padding: 0 var(--gutter) clamp(2rem, 5vw, 3rem);
-  }
-
-  /* bigger than the site's default .btn-solid — this is the page's
-     one call to action, so it earns more visual weight than an
-     inline nav-style button */
-  .habbo-cta .btn-solid {
-    font-size: 13px;
-    padding: 1.1rem 2.2rem;
   }
 
   /* a second way back once you've scrolled through "how it works" —
@@ -285,12 +279,6 @@ const steps = [
   @media (max-width: 700px) {
     .step-row { grid-template-columns: 2.5rem 1fr; }
 
-    /* drop the CTA back to the home hero's button scale — the larger
-       size earns its weight on desktop but is overbearing on a phone */
-    .habbo-cta .btn-solid {
-      font-size: 11px;
-      padding: 0.8rem 1.6rem;
-    }
   }
 </style>
 

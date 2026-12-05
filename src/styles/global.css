@@ -130,6 +130,14 @@ button {
    focus ring. never text, fills or rules at rest */
 .arrow-pop { color: var(--pop); }
 
+/* back links ("← all projects"): like the homepage's "let's connect",
+   the text brightens to ink on hover and the orange arrow nudges the
+   way it points */
+.back-link svg { transition: transform 220ms ease-out; }
+@media (hover: hover) { .back-link:hover svg { transform: translateX(-2px); } }
+.back-link:focus-visible svg { transform: translateX(-2px); }
+@media (prefers-reduced-motion: reduce) { .back-link svg { transform: none !important; } }
+
 /* every arrow (src/scripts/arrows.ts) sits on the text like a glyph */
 svg.arrow { display: inline-block; vertical-align: -0.08em; flex-shrink: 0; overflow: visible; }
 :focus-visible { outline: 2px solid var(--pop); outline-offset: 3px; }
@@ -178,61 +186,92 @@ svg.arrow { display: inline-block; vertical-align: -0.08em; flex-shrink: 0; over
   -webkit-text-stroke: 1px var(--line-strong);
 }
 
-/* ── buttons ───────────────────────────────────── */
-.btn-solid {
+/* buttons: hard offset shadow, a base the button sits on. hover pushes
+   it partway in, a press all the way down, and it springs back on
+   release (BaseLayout sets .is-releasing for a moment on pointerup).
+   only transform and box-shadow move, so nothing around it shifts. at
+   rest the shadows are dark and tonal; the bright colour comes in only
+   on interaction. .btn-primary is the filled one, .btn-secondary the
+   outlined one; a pair uses one of each, the primary first */
+.btn {
+  --ease: cubic-bezier(0.3, 0.7, 0.4, 1);
+  --off: 6px;   /* the shadow's offset at rest */
+  --push: 2px;  /* how far hover pushes the button into it */
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  background: var(--acid);
-  color: #0c0c0a;
-  border: 1px solid var(--acid);
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 32px;
+  border: 2px solid;
+  border-radius: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  padding: 0.85rem 1.6rem;
-  transition: background var(--transition), color var(--transition);
+  text-decoration: none;
+  transform: translate(0, 0);
+  box-shadow: var(--off) var(--off) 0 var(--base);
+  transition: transform 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease), opacity 140ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
-
-@media (hover: hover) { .btn-solid:hover { background: transparent; color: var(--acid); } }
-
-.btn-solid svg { transition: transform var(--transition); }
-@media (hover: hover) { .btn-solid:hover svg { transform: translateX(3px); } }
-
-/* inverse of .btn-solid: acid outline instead of acid fill, flips
-   back to a solid fill on hover so the pair reads as complements */
-.btn-solid-invert {
-  background: transparent;
-  color: var(--acid);
-}
-
-@media (hover: hover) { .btn-solid-invert:hover {
+.btn svg { flex-shrink: 0; transition: transform 140ms var(--ease); }
+.btn-primary {
+  --base: #3b2a57;   /* deep purple */
+  --lit: color-mix(in srgb, var(--acid) 85%, white);
   background: var(--acid);
+  border-color: var(--acid);
   color: var(--bg);
-} }
-
-.btn-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: transparent;
-  color: var(--dim);
-  border: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  padding: 0.85rem 1.6rem;
-  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+.btn-secondary {
+  --base: #2a2925;   /* dark grey */
+  background: var(--bg);
+  border-color: var(--dim);
+  color: var(--ink);
 }
 
-@media (hover: hover) { .btn-line:hover {
-  color: var(--ink);
-  border-color: var(--line-strong);
-  background: var(--acid-dim);
-} }
+/* lit: hover, keyboard focus, and the press (on touch, the press is
+   the only time it lights up, so the colour flashes as it goes down) */
+@media (hover: hover) {
+  .btn:hover { transform: translate(var(--push), var(--push)); box-shadow: calc(var(--off) - var(--push)) calc(var(--off) - var(--push)) 0 var(--base); }
+  .btn:hover svg { transform: translateX(3px); }
+  .btn-primary:hover { --base: var(--ink); background: var(--lit); border-color: var(--lit); }
+  .btn-secondary:hover { --base: var(--acid); border-color: var(--ink); }
+}
+.btn:focus-visible {
+  outline: 2px solid var(--pop);
+  outline-offset: 4px;
+  transform: translate(var(--push), var(--push));
+  box-shadow: calc(var(--off) - var(--push)) calc(var(--off) - var(--push)) 0 var(--base);
+}
+.btn:focus-visible svg { transform: translateX(3px); }
+.btn-primary:focus-visible, .btn-primary:active { --base: var(--ink); background: var(--lit); border-color: var(--lit); }
+.btn-secondary:focus-visible, .btn-secondary:active { --base: var(--acid); border-color: var(--ink); }
+/* let go: a springy return */
+.btn.is-releasing {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms var(--ease), border-color 140ms var(--ease);
+}
+/* pressed flush onto the base. after the release rule, so a second
+   press inside the spring still goes down quickly */
+.btn:active {
+  transform: translate(var(--off), var(--off));
+  box-shadow: 0 0 0 var(--base);
+  transition-duration: 60ms;
+  transition-timing-function: ease-out;
+}
+/* busy or unavailable: flat on its base, no reaction */
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+@media (max-width: 559px) {
+  .btn { --off: 4px; --push: 1px; padding: 16px 24px; }
+}
+/* colours and shadow sizes stay, the movement goes */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn svg { transition: none !important; transform: none !important; }
+}
 
 /* ── cursor ────────────────────────────────────── */
 #cursor-dot {

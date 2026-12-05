@@ -9,7 +9,7 @@ import { arrow, chevron } from "../scripts/arrows";
       <span class="line-mask"><span class="line">lost</span></span><span class="serif acid err-mark">?</span>
     </h1>
     <p class="err-sub">this page doesn't exist or has been moved.</p>
-    <a href="/" class="btn-solid">back to home <Fragment set:html={arrow("right", 12)} /></a>
+    <a href="/" class="btn btn-primary">back to home <Fragment set:html={arrow("right", 16)} /></a>
   </section>
 </BaseLayout>
 
@@ -64,7 +64,7 @@ import { arrow, chevron } from "../scripts/arrows";
 
     const line = sec.querySelectorAll<HTMLElement>(".line");
     const mark = sec.querySelectorAll<HTMLElement>(".err-mark");
-    const rest = sec.querySelectorAll<HTMLElement>(".m-label, .err-sub, .btn-solid");
+    const rest = sec.querySelectorAll<HTMLElement>(".m-label, .err-sub, .btn");
 
     gsap.set(line, { yPercent: 110 });
     gsap.set(mark, { opacity: 0 });

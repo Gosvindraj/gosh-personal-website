@@ -78,7 +78,7 @@ const steps = [
 
   <div class="expense-cta" id="expense-cta">
     <div class="project-links">
-      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert">read the code <Fragment set:html={arrow("up-right", 12)} /></a>
+      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">read the code <Fragment set:html={arrow("up-right", 14)} /></a>
     </div>
   </div>
 
@@ -153,7 +153,7 @@ const steps = [
     transition: color var(--transition);
   }
 
-  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
+  @media (hover: hover) { .back-link:hover { color: var(--ink); } }
 
   /* ── filmstrip ──────────────────────────────────────────────── */
   .expense-wrap {
@@ -216,21 +216,6 @@ const steps = [
     display: flex;
     justify-content: flex-start;
     padding: 0 var(--gutter) clamp(2rem, 5vw, 3rem);
-  }
-
-  /* bigger than the site's default .btn-solid — this is the page's
-     one call to action, so it earns more visual weight than an
-     inline nav-style button */
-  .expense-cta .btn-solid {
-    font-size: 13px;
-    padding: 1.1rem 2.2rem;
-  }
-
-  @media (max-width: 700px) {
-    .expense-cta .btn-solid {
-      font-size: 11px;
-      padding: 0.8rem 1.6rem;
-    }
   }
 
   /* ── how it works ───────────────────────────────────────────── */
