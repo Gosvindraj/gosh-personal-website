@@ -22,8 +22,8 @@ const arrowUp = mkArrow("up-right", 10);
     </h1>
     <p class="hero-bio">poking at the edges of <span class="key">AI</span> and <span class="key">blockchain</span>.</p>
     <div class="hero-cta">
-      <a href="/projects" class="hbtn hbtn-primary">the work <Fragment set:html={arrow} /></a>
-      <a href="/about" class="hbtn hbtn-secondary">the story <Fragment set:html={arrow} /></a>
+      <a href="/projects" class="btn btn-primary">the work <Fragment set:html={arrow} /></a>
+      <a href="/about" class="btn btn-secondary">the story <Fragment set:html={arrow} /></a>
     </div>
     <a href="/connect" class="hero-sayhi">let's connect <Fragment set:html={arrowUp} /></a>
 
@@ -122,80 +122,6 @@ const arrowUp = mkArrow("up-right", 10);
     justify-content: center;
   }
 
-  /* hard-shadow buttons: the shadow is a base the button sits on.
-     hover pushes it partway in, a press all the way down (only
-     transform and box-shadow move, so nothing around it shifts). at
-     rest the shadows are dark and tonal, so the buttons don't outshine
-     the headline; the bright colour comes in only on interaction */
-  .hbtn {
-    --ease: cubic-bezier(0.3, 0.7, 0.4, 1);
-    --off: 6px;   /* the shadow's offset at rest */
-    --push: 2px;  /* how far hover pushes the button into it */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding: 20px 32px;
-    border: 2px solid;
-    border-radius: 0;
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 14px;
-    line-height: 1;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    text-decoration: none;
-    transform: translate(0, 0);
-    box-shadow: var(--off) var(--off) 0 var(--base);
-    transition: transform 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .hbtn :global(svg) { flex-shrink: 0; transition: transform 140ms var(--ease); }
-  .hbtn-primary {
-    --base: #3b2a57;   /* deep purple */
-    --lit: color-mix(in srgb, var(--acid) 85%, white);
-    background: var(--acid);
-    border-color: var(--acid);
-    color: var(--bg);
-  }
-  .hbtn-secondary {
-    --base: #2a2925;   /* dark grey */
-    background: var(--bg);
-    border-color: var(--dim);
-    color: var(--ink);
-  }
-
-  /* lit: hover, keyboard focus, and the press (on touch, the press is
-     the only time it lights up, so the colour flashes as it goes down) */
-  @media (hover: hover) {
-    .hbtn:hover { transform: translate(var(--push), var(--push)); box-shadow: calc(var(--off) - var(--push)) calc(var(--off) - var(--push)) 0 var(--base); }
-    .hbtn:hover :global(svg) { transform: translateX(3px); }
-    .hbtn-primary:hover { --base: var(--ink); background: var(--lit); border-color: var(--lit); }
-    .hbtn-secondary:hover { --base: var(--acid); border-color: var(--ink); }
-  }
-  .hbtn:focus-visible {
-    outline: 2px solid var(--pop);
-    outline-offset: 4px;
-    transform: translate(var(--push), var(--push));
-    box-shadow: calc(var(--off) - var(--push)) calc(var(--off) - var(--push)) 0 var(--base);
-  }
-  .hbtn:focus-visible :global(svg) { transform: translateX(3px); }
-  .hbtn-primary:focus-visible, .hbtn-primary:active { --base: var(--ink); background: var(--lit); border-color: var(--lit); }
-  .hbtn-secondary:focus-visible, .hbtn-secondary:active { --base: var(--acid); border-color: var(--ink); }
-  /* let go: a springy return (the class is set for a moment on
-     pointerup, by the page script) */
-  .hbtn.is-releasing {
-    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms var(--ease), border-color 140ms var(--ease);
-  }
-  /* pressed flush onto the base. after the release rule, so a second
-     press inside the spring still goes down quickly */
-  .hbtn:active {
-    transform: translate(var(--off), var(--off));
-    box-shadow: 0 0 0 var(--base);
-    transition-duration: 60ms;
-    transition-timing-function: ease-out;
-  }
-
   .hero-sayhi {
     position: relative;
     margin-top: min(40px, 5dvh);
@@ -244,8 +170,8 @@ const arrowUp = mkArrow("up-right", 10);
 
   /* colours and shadow sizes stay, the movement goes */
   @media (prefers-reduced-motion: reduce) {
-    .hbtn, .hbtn :global(svg), .hero-sayhi, .hero-sayhi::after, .hero-sayhi :global(svg) { transition: none !important; }
-    .hbtn, .hbtn :global(svg), .hero-sayhi :global(svg) { transform: none !important; }
+    .hero-sayhi, .hero-sayhi::after, .hero-sayhi :global(svg) { transition: none !important; }
+    .hero-sayhi :global(svg) { transform: none !important; }
   }
 
   @media (max-width: 700px) {
@@ -261,7 +187,7 @@ const arrowUp = mkArrow("up-right", 10);
 
   @media (max-width: 559px) {
     .hero-cta { flex-direction: column; align-items: center; gap: 20px; align-self: stretch; }
-    .hbtn { --off: 4px; --push: 1px; width: 100%; max-width: 280px; padding: 16px 24px; }
+    .hero-cta .btn { width: 100%; max-width: 280px; }
   }
 
   /* ── the intro ── */
@@ -404,20 +330,6 @@ const arrowUp = mkArrow("up-right", 10);
         document.fonts.load(spec(lines[0]), lines[0].textContent ?? ""),
       ]).catch(() => {}).then(() => document.fonts.ready);
     };
-
-    /* the buttons spring back when let go. the touchstart listener is
-       what lets iOS show :active (the press) on a tap */
-    hero.querySelectorAll<HTMLElement>(".hbtn").forEach((b) => {
-      let off: ReturnType<typeof setTimeout> | undefined;
-      const release = () => {
-        b.classList.add("is-releasing");
-        clearTimeout(off);
-        off = setTimeout(() => b.classList.remove("is-releasing"), 200);
-      };
-      b.addEventListener("pointerup", release);
-      b.addEventListener("pointercancel", release);
-      b.addEventListener("touchstart", () => {}, { passive: true });
-    });
 
     /* word rotator (skipped for reduced motion). tells the stick man
        when a word leaves and when the next one has landed */

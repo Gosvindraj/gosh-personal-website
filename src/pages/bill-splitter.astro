@@ -81,7 +81,7 @@ const steps = [
                   only i can use it now, but the code is public.
                 </p>
               </div>
-              <a href={botRepoUrl} target="_blank" rel="noopener noreferrer" class="btn-solid btn-solid-invert note-link">read the code <Fragment set:html={arrow("up-right", 12)} /></a>
+              <a href={botRepoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-secondary note-link">read the code <Fragment set:html={arrow("up-right", 14)} /></a>
             </div>
             <figcaption class="m-label shot-cap">7 / before the app</figcaption>
           </figure>
@@ -156,7 +156,7 @@ const steps = [
     transition: color var(--transition);
   }
 
-  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
+  @media (hover: hover) { .back-link:hover { color: var(--ink); } }
 
   /* ── filmstrip ──────────────────────────────────────────────── */
   .bill-wrap {
@@ -260,6 +260,11 @@ const steps = [
     gap: 0.3rem;
     padding: 0.5rem 0.75rem;
     white-space: nowrap;
+    /* a small .btn: a smaller base to match, with room under it so the
+       filmstrip's scroll box doesn't clip it */
+    --off: 4px;
+    --push: 1px;
+    margin-bottom: 4px;
   }
 
   @media (max-width: 900px) {

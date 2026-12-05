@@ -69,9 +69,9 @@ import { arrow, chevron } from "../scripts/arrows";
           </div>
 
           <div class="card-actions" id="card-actions">
-            <button id="fetch-btn" type="button">
+            <button id="fetch-btn" class="btn btn-secondary" type="button">
               <span id="btn-text">fetch live price</span>
-              <Fragment set:html={arrow("right", 12)} />
+              <Fragment set:html={arrow("right", 16)} />
             </button>
           </div>
 
@@ -123,7 +123,7 @@ import { arrow, chevron } from "../scripts/arrows";
     transition: color var(--transition);
   }
 
-  @media (hover: hover) { .back-link:hover { color: var(--acid); } }
+  @media (hover: hover) { .back-link:hover { color: var(--ink); } }
 
   /* right */
   .crypto-wrap {
@@ -236,28 +236,8 @@ import { arrow, chevron } from "../scripts/arrows";
     border-top: 1px solid var(--line);
   }
 
-  #fetch-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    width: 100%;
-    background: none;
-    border: 1px solid rgba(247, 147, 26, 0.35);
-    color: rgba(247, 147, 26, 0.85);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    padding: 0.9rem 1.5rem;
-    transition: color var(--transition), border-color var(--transition), background var(--transition);
-  }
-
-  #fetch-btn :global(svg) { transition: transform var(--transition); }
-  @media (hover: hover) { #fetch-btn:hover { color: #f7931a; border-color: rgba(247, 147, 26, 0.7); background: rgba(247, 147, 26, 0.07); } }
-  @media (hover: hover) { #fetch-btn:hover :global(svg) { transform: translateX(4px); } }
-  #fetch-btn:disabled { opacity: 0.45; }
+  /* the site's .btn (global.css), full width in the panel */
+  #fetch-btn { width: 100%; }
 
   .val-high { color: var(--ok); }
   .val-low  { color: var(--bad); }
