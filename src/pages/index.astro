@@ -442,21 +442,24 @@ const arrowUp = mkArrow("up-right", 10);
         line1, S, tx0, ty0,
       };
       [brow, ...masks].forEach((el, i) => { el.style.transform = saved[i]; });
-      if (!L.set) Object.assign(L, { S: S, tx0, ty0, set: true });
+      if (!L.set) Object.assign(L, { S: S, tx0, ty0, bx: B.left, by: B.top, set: true });
     }
 
     /* the greeting's transform at time t, and a point of it on screen */
     /* the loader transform as shown: it eases toward the measured one
        (geo) rather than snapping, so a late relayout (iOS settling its
        toolbar, a resize) glides the loader into place instead of
-       jumping it */
-    const L = { S: 1, tx0: 0, ty0: 0, set: false };
+       jumping it. the greeting's resting spot (bx, by) eases with it, at
+       the same rate: the loader sits at that spot plus the offset, so a
+       spot that snapped while the offset glided would jump the loader by
+       the shift and drift it back */
+    const L = { S: 1, tx0: 0, ty0: 0, bx: 0, by: 0, set: false };
     function flip(t: number) {
       const p = inOut((t - T_LIFT) / FLIP_DUR);
       return { p, tx: lerp(L.tx0, 0, p), ty: lerp(L.ty0, 0, p), s: lerp(L.S, 1, p) };
     }
     const onScreen = (f: ReturnType<typeof flip>, q: Pt): Pt =>
-      ({ x: geo.B.left + f.tx + q.x * f.s, y: geo.B.top + f.ty + q.y * f.s });
+      ({ x: L.bx + f.tx + q.x * f.s, y: L.by + f.ty + q.y * f.s });
 
     /* ── the figure ─────────────────────────────
        drawn facing you, in units of his height U, hip at 0 0, y down.
@@ -673,8 +676,8 @@ const arrowUp = mkArrow("up-right", 10);
       hero.append(stage);
       const stageEyes = Array.from(stage.querySelectorAll<SVGCircleElement>(".peek-head .eye"));
       const placeStage = (f: ReturnType<typeof flip>) => {
-        stage.style.left = `${geo.B.left.toFixed(2)}px`;
-        stage.style.top = `${geo.B.top.toFixed(2)}px`;
+        stage.style.left = `${L.bx.toFixed(2)}px`;
+        stage.style.top = `${L.by.toFixed(2)}px`;
         stage.style.fontSize = `${(geo.fs * L.S).toFixed(3)}px`;
         stage.style.transform = `translate(${f.tx.toFixed(2)}px, ${f.ty.toFixed(2)}px) scale(${(f.s / L.S).toFixed(5)})`;
       };
@@ -772,6 +775,8 @@ const arrowUp = mkArrow("up-right", 10);
         L.S += (geo.S - L.S) * ease;
         L.tx0 += (geo.tx0 - L.tx0) * ease;
         L.ty0 += (geo.ty0 - L.ty0) * ease;
+        L.bx += (geo.B.left - L.bx) * ease;
+        L.by += (geo.B.top - L.by) * ease;
 
         /* the greeting: FLIP from the loader to its place in the hero,
            colour to the hero's grey after he lets go */
@@ -783,7 +788,7 @@ const arrowUp = mkArrow("up-right", 10);
 
         /* the loading line under it, fading as the lift starts */
         const lf = flip(0);
-        const ly = geo.B.top + lf.ty + geo.B.height * L.S + 0.3 * geo.fs * L.S;
+        const ly = L.by + lf.ty + geo.B.height * L.S + 0.3 * geo.fs * L.S;
         loading.style.transform = `translate(${(window.innerWidth / 2).toFixed(1)}px, ${ly.toFixed(1)}px) translateX(-50%)`;
         loading.style.opacity = String(1 - smooth((t - T_LIFT) / 0.3));
 
