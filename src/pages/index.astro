@@ -313,7 +313,6 @@ const arrowUp = mkArrow("up-right", 10);
     const lines = Array.from(hero.querySelectorAll<HTMLElement>(".line"));
     const rest = Array.from(hero.querySelectorAll<HTMLElement>(".hero-bio, .hero-cta, .hero-sayhi"));
     const back = document.getElementById("ix-back") as unknown as SVGSVGElement;
-    const peekEyes = Array.from(brow.querySelectorAll<SVGCircleElement>(".peek-head .eye"));
     const loading = document.getElementById("ix-loading")!;
     const nav = document.getElementById("site-nav");
     const rotWord = document.getElementById("rot-word");
@@ -443,12 +442,18 @@ const arrowUp = mkArrow("up-right", 10);
         line1, S, tx0, ty0,
       };
       [brow, ...masks].forEach((el, i) => { el.style.transform = saved[i]; });
+      if (!L.set) Object.assign(L, { S: S, tx0, ty0, set: true });
     }
 
     /* the greeting's transform at time t, and a point of it on screen */
+    /* the loader transform as shown: it eases toward the measured one
+       (geo) rather than snapping, so a late relayout (iOS settling its
+       toolbar, a resize) glides the loader into place instead of
+       jumping it */
+    const L = { S: 1, tx0: 0, ty0: 0, set: false };
     function flip(t: number) {
       const p = inOut((t - T_LIFT) / FLIP_DUR);
-      return { p, tx: lerp(geo.tx0, 0, p), ty: lerp(geo.ty0, 0, p), s: lerp(geo.S, 1, p) };
+      return { p, tx: lerp(L.tx0, 0, p), ty: lerp(L.ty0, 0, p), s: lerp(L.S, 1, p) };
     }
     const onScreen = (f: ReturnType<typeof flip>, q: Pt): Pt =>
       ({ x: geo.B.left + f.tx + q.x * f.s, y: geo.B.top + f.ty + q.y * f.s });
@@ -654,11 +659,36 @@ const arrowUp = mkArrow("up-right", 10);
       measure();
       back.append(defs, fig);
       fig.style.display = "none"; // the peek in "gosh" stands in for him until he lets go
-      brow.classList.add("peek-head-on", "peek-hands-on");
-      brow.style.color = INK;
-      /* on the loader before it's ever painted where it rests */
-      const f0 = flip(0);
-      brow.style.transform = `translate(${f0.tx.toFixed(2)}px, ${f0.ty.toFixed(2)}px) scale(${f0.s.toFixed(4)})`;
+
+      /* the greeting on the loader is a copy of it, typeset at the
+         loader's size and scaled down from there, not the real one
+         scaled up: text scaled up by a transform is drawn from its small
+         size, and iOS shows it soft until it redraws. the real greeting
+         keeps its place in the layout, hidden, and takes over once the
+         copy has landed on it */
+      const stage = brow.cloneNode(true) as HTMLElement;
+      stage.setAttribute("aria-hidden", "true");
+      Object.assign(stage.style, { position: "fixed", margin: "0", whiteSpace: "nowrap", pointerEvents: "none", zIndex: "3", transformOrigin: "0 0", opacity: "1", color: INK });
+      stage.classList.add("peek-head-on", "peek-hands-on");
+      hero.append(stage);
+      const stageEyes = Array.from(stage.querySelectorAll<SVGCircleElement>(".peek-head .eye"));
+      const placeStage = (f: ReturnType<typeof flip>) => {
+        stage.style.left = `${geo.B.left.toFixed(2)}px`;
+        stage.style.top = `${geo.B.top.toFixed(2)}px`;
+        stage.style.fontSize = `${(geo.fs * L.S).toFixed(3)}px`;
+        stage.style.transform = `translate(${f.tx.toFixed(2)}px, ${f.ty.toFixed(2)}px) scale(${(f.s / L.S).toFixed(5)})`;
+      };
+      let staged = true;
+      const unstage = () => {
+        if (!staged) return;
+        staged = false;
+        brow.style.visibility = "";
+        stage.remove();
+      };
+      document.addEventListener("astro:before-swap", unstage, { once: true });
+      /* on the loader before it's ever painted */
+      placeStage(flip(0));
+      brow.style.visibility = "hidden";
       brow.style.opacity = "1";
 
       /* a resize while he's peeking: lay the loader out again */
@@ -738,18 +768,22 @@ const arrowUp = mkArrow("up-right", 10);
 
         /* measure again just before the lift and the release */
         if (!remeasured && t >= T_LIFT) { measure(); remeasured = true; }
+        const ease = 1 - Math.exp(-dt * 12);
+        L.S += (geo.S - L.S) * ease;
+        L.tx0 += (geo.tx0 - L.tx0) * ease;
+        L.ty0 += (geo.ty0 - L.ty0) * ease;
 
         /* the greeting: FLIP from the loader to its place in the hero,
            colour to the hero's grey after he lets go */
         const f = flip(t);
-        if (!handed) {
-          brow.style.transform = `translate(${f.tx.toFixed(2)}px, ${f.ty.toFixed(2)}px) scale(${f.s.toFixed(4)})`;
-          brow.style.color = colour(smooth((t - 2.8) / 0.5));
+        if (staged) {
+          placeStage(f);
+          stage.style.color = colour(smooth((t - 2.8) / 0.5));
         }
 
         /* the loading line under it, fading as the lift starts */
         const lf = flip(0);
-        const ly = geo.B.top + lf.ty + geo.B.height * geo.S + 0.3 * geo.fs * geo.S;
+        const ly = geo.B.top + lf.ty + geo.B.height * L.S + 0.3 * geo.fs * L.S;
         loading.style.transform = `translate(${(window.innerWidth / 2).toFixed(1)}px, ${ly.toFixed(1)}px) translateX(-50%)`;
         loading.style.opacity = String(1 - smooth((t - T_LIFT) / 0.3));
 
@@ -781,24 +815,26 @@ const arrowUp = mkArrow("up-right", 10);
              then right, then back; wide once he's lifted. in its units,
              the head's radius is 200 ── */
           const dx = t < 0.9 ? 0 : t < 1.5 ? -0.13 * smooth((t - 0.9) / 0.18) : t < 2.1 ? lerp(-0.13, 0.13, smooth((t - 1.5) / 0.2)) : 0.13 * (1 - smooth((t - 2.1) / 0.18));
-          peekEyes.forEach((e, i) => {
+          stageEyes.forEach((e, i) => {
             e.setAttribute("cx", (600 + ((i ? 0.3 : -0.3) + dx) * 200).toFixed(1));
             e.setAttribute("r", (eyeR(t) * 200).toFixed(1));
           });
           fig.style.display = "none";
-          brow.classList.add("peek-head-on", "peek-hands-on");
+          stage.classList.add("peek-head-on", "peek-hands-on");
         } else if (t < T_GO) {
           /* ── the pull: he lets go of the peek. the whole figure takes
              over at the same head position, size and line, his hands
              still on the letters (the peek's fingers stay) ── */
-          brow.classList.remove("peek-head-on");
+          stage.classList.remove("peek-head-on");
+          stage.classList.add("peek-hands-on");
           fig.style.display = "";
           setLine(geo.sw0);
           draw(pullFrame(t));
         } else {
           if (!fall) {
             /* ── he springs off. where is he, and which letter is under him? ── */
-            brow.classList.remove("peek-head-on", "peek-hands-on");
+            /* the copy has landed exactly on the real greeting: swap */
+            unstage();
             fig.style.display = "";
             measure(); // the layout may have changed since the loader
             const at = draw(pullFrame(T_GO)).feet;
@@ -875,12 +911,9 @@ const arrowUp = mkArrow("up-right", 10);
             if (!handed && lt >= SQUASH + REBOUND) {
               handed = true;
               fig.remove();
-              brow.classList.remove("peek-head-on", "peek-hands-on");
+              unstage();
               wall.remove();
               document.dispatchEvent(new CustomEvent("stickman:place", { detail: { x: F.landX, y: F.target } }));
-              /* the page is the hero now: clear the intro's inline styles */
-              brow.style.transform = "";
-              brow.style.color = "";
               setTimeout(startRotator, 800);
               setTimeout(() => { document.body.classList.replace("intro-playing", "intro-done"); }, 600);
             }
